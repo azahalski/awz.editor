@@ -1,0 +1,193 @@
+[center][size=18pt][b]AWZ: Редактор[/b][/size]
+[IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
+
+[center]
+[TABLE][TR][TH][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=150 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/5bgfxic7b1.png[/IMG][/TH][TH][color=#8b93b3]Конструктор страниц из готовых блоков:
+собирайте страницы и редактируйте тексты прямо на сайте.
+Права по ролям и версии с откатом - из коробки.[/color][/TH][TH][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=150 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/5bgfxic7b1.png[/IMG][/TH][/TR][/TABLE]
+[/center]
+
+[center]
+[TABLE][TR][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/hxhhzw22jb.png[/IMG][/center]
+
+[center][b]Страница из блоков[/b][/center][color=#8b93b3]свойство-конструктор в любом инфоблоке: состав и порядок блоков - без кода.[/color][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/fkhr6dq4yh.png[/IMG][/center]
+
+[center][b]Блоки и группы[/b][/center][color=#8b93b3]каждый блок - элемент системного инфоблока, группа блоков - его раздел.[/color][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/rciz8tpmwo.png[/IMG][/center]
+
+[center][b]Права по ролям[/b][/center][color=#8b93b3]каждый блок и страница задают права по ролям: просмотр, правка, откат.[/color][/TH][/TR][TR][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][/TR][TR][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/0tvypf6ddd.png[/IMG][/center]
+
+[center][b]Правка на странице[/b][/center][color=#8b93b3]тексты правятся в визуальном редакторе прямо на сайте - с правом на правку.[/color][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/h4ejkpxu9l.png[/IMG][/center]
+
+[center][b]Версии и откат[/b][/center][color=#8b93b3]снимки блоков и страниц: откат в один клик, состав страницы восстанавливается.[/color][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/hdin0xvv6j.png[/IMG][/center]
+
+[center][b]Наборы стилей[/b][/center][color=#8b93b3]сохранённые значения панели «Стили» применяются ко всем связанным блокам.[/color][/TH][/TR][TR][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][/TR][TR][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/yxjc6rau1o.png[/IMG][/center]
+
+[center][b]Быстрые варианты[/b][/center][color=#8b93b3]агент подбирает частые значения полей - подсказки при редактировании.[/color][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/3132qajs87.png[/IMG][/center]
+
+[center][b]MCP для ИИ-агента[/b][/center][color=#8b93b3]сборка страниц конструктором по MCP awz.bxorm - без входа в админку.[/color][/TH][TH][center][IMG WIDTH=10 HEIGHT=20]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][/center][/TH][TH][center][IMG WIDTH=72 HEIGHT=72]https://zahalski.dev/upload/awz.load.ai/422xl4xzhq.png[/IMG][/center]
+
+[center][b]Вывод в коде[/b][/center][color=#8b93b3]Render::section(), ids() и item() - блоки в шаблонах и компонентах.[/color][/TH][/TR][/TABLE]
+[/center]
+
+[center][size=18pt][b]Для кого[/b][/size]
+[IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
+
+[center]
+[TABLE]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/hxhhzw22jb.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Контентщики и маркетологи: страницы собираются из блоков, тексты правятся в визуальном редакторе - без разработчика.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/rciz8tpmwo.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Команды с ролями: каждый редактирует только свои блоки, права и версии под контролем администратора.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/3132qajs87.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]ИИ-агенты: страницы собираются и правятся через MCP-инструменты awz.bxorm.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/14v8gtlinq.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Разработчики и агентства: конструктор на любом инфоблоке, свои типы блоков и данные подключаются событием.[/TD][/TR]
+[/TABLE]
+[/center]
+
+[center][size=18pt][b]Как устроен[/b][/size]
+[IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
+
+[center]
+[TABLE]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/etufitfnlv.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Свойство-конструктор: тип «AWZ: Редактор (блоки)» в любом инфоблоке; значение свойства - список ID блоков в порядке вывода.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/62gyu3eqdh.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Хранилище: блоки и страницы - элементы системного инфоблока awz_editor_blocks; группа блоков - раздел, порядок в палитре - поле SORT.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/9lb9gyub2n.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Встроенные типы: Преимущества, Баннер, Компонент, Текстовый блок, Видео и Изображение - шесть типов в пяти группах.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/0w1svrcyn9.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Все операции - через контроллеры awz:editor.Api.*: секции, блоки, права, версии, быстрые варианты, наборы стилей.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/98o07exyvx.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Компоненты: awz:editor.page выводит страницу-конструктор, awz:editor.landingblock - отдельный блок.[/TD][/TR]
+[/TABLE]
+[/center]
+
+[center][size=18pt][b]Правка на странице[/b][/size]
+[IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
+
+[center]
+[TABLE]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/0tvypf6ddd.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Правка прямо на сайте: панель управления блоками видна только пользователям с правом правки; подключается расширением awz.editor.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/9mdljctue6.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Тексты блоков - штатный визуальный редактор во всплывашке: форматирование без кода.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/hdin0xvv6j.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Панель «Стили»: классы и оформление блока; набор стилей сохраняется и применяется на рендере связанных блоков.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/yxjc6rau1o.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Быстрые варианты: агент собирает самые частые значения полей всех блоков - подсказки при редактировании; до 20 вариантов на поле, ручные не затрагиваются.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/4pnzhtmv18.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Панель не видна на экране - фиксируется у нижнего края окна: настройка «Фиксировать панель редактора».[/TD][/TR]
+[/TABLE]
+[/center]
+
+[center][size=18pt][b]Права доступа[/b][/size]
+[IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
+
+[center]
+[TABLE]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/rciz8tpmwo.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Роли модуля и раздельные права: просмотр настроек, правка блоков и просмотр прав - каждое действие под своим правилом.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/i6u779p00a.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Права блока хранятся в JSON (свойство ACCESS элемента), проверка - правилами модуля.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/suvvgm29zd.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Права страницы: просмотр, добавление, удаление, сортировка и откат - по ролям, в отдельном свойстве страницы.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/1r09abcs26.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Права роли на уровне модуля перекрывают права страницы.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/jm7jy0i4v1.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Управление: в меню «Контент» раздел «AWZ: Редактор» - общие настройки и права доступа.[/TD][/TR]
+[/TABLE]
+[/center]
+
+[center][size=18pt][b]Версии[/b][/size]
+[IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
+
+[center]
+[TABLE]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/h4ejkpxu9l.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Любой блок и страница хранят снимки: параметры, контент, права и состав - с автором и временем.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/pbihf7axfa.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Откат в один клик: текущее состояние сначала сохраняется как новая версия, затем применяется выбранная.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/hxhhzw22jb.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Состав страницы при откате восстанавливается: удалённые блоки пересоздаются из снимков, добавленные позже - отвязываются.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/2u4f26y9vv.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Политика хранения: сколько дневных, недельных и месячных версий держать; самый свежий снимок каждого блока и страницы хранится всегда.[/TD][/TR]
+[TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/8embxprsdb.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Агент чистит лишние версии раз в 30 минут: шаг не дольше 20 секунд, снимки младше суток не трогаются.[/TD][/TR]
+[/TABLE]
+[/center]
+
+[center][size=18pt][b]API для ИИ-агента[/b][/size]
+[IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
+
+Модуль подключает инструменты конструктора к MCP-серверу awz.bxorm (нужен установленный модуль awz.bxorm): ИИ-агент собирает страницы блоками, задаёт права и работает с версиями - без входа в админку. Инструменты: editor_api - вызов любого экшена контроллера awz:editor.Api.editor; editor_docs - документация по блокам и API.
+
+[b]Группы и страницы - section*, pageAdd[/b]
+
+[LIST]
+[*][b]sectionList[/b] - группы блоков и сами блоки: имена, типы, состав палитры
+[*][b]sectionAdd[/b] - новая группа блоков
+[*][b]sectionRename[/b] - переименование группы
+[*][b]sectionDelete[/b] - удаление группы
+[*][b]pageAdd[/b] - создание страницы-контейнера в системном инфоблоке (для компонента awz:editor.page)
+[/LIST]
+
+[b]Блоки - item*[/b]
+
+[LIST]
+[*][b]itemTypes[/b] - палитра встроенных и добавленных типов блоков
+[*][b]itemCreate[/b] - создание блока-шаблона выбранного типа (без привязки к странице)
+[*][b]itemAdd[/b] - добавление блока на страницу: копией (тип, параметры, контент) или переиспользованием готового блока
+[*][b]itemLoad[/b] - данные блока для всплывашки редактирования
+[*][b]itemSave[/b] - сохранение имени, параметров и контента блока
+[*][b]itemRender[/b] - свежий HTML блока на сайте для точечного обновления без перезагрузки страницы
+[*][b]itemDelete[/b] - удаление блока
+[*][b]itemMove[/b] - сдвиг блока вверх или вниз
+[*][b]itemsSave[/b] - порядок блоков на странице
+[/LIST]
+
+[b]Права - rights*, pageRights*[/b]
+
+[LIST]
+[*][b]rightsGet[/b] - права блока по ролям
+[*][b]rightsSave[/b] - сохранение прав блока
+[*][b]pageRightsGet[/b] - права страницы
+[*][b]pageRightsSave[/b] - сохранение прав страницы
+[/LIST]
+
+[b]Быстрые варианты - quickVariant*[/b]
+
+[LIST]
+[*][b]quickVariantList[/b] - варианты полей блока
+[*][b]quickVariantSave[/b] - свой ручной вариант значения
+[*][b]quickVariantDelete[/b] - удаление варианта
+[*][b]quickVariantRecalc[/b] - пересчёт вариантов вручную
+[/LIST]
+
+[b]Версии - version*[/b]
+
+[LIST]
+[*][b]versionsGet[/b] - список снимков блока или страницы
+[*][b]versionRestore[/b] - откат к выбранному снимку
+[*][b]versionDelete[/b] - удаление снимка
+[/LIST]
+
+[b]Документация[/b]
+
+[LIST]
+[*][b]docsGet[/b] - описание типов блоков и экшенов контроллера
+[/LIST]
+
+[CODE]editor_api -> {"action": "pageAdd", "name": "О компании"}
+editor_api -> {"action": "itemAdd", "parentId": 3, "type": "text"}
+editor_api -> {"action": "itemsSave", "pageId": 3, "ids": [12, 15, 18]}[/CODE]
+
+[center][size=18pt][b]Для разработчиков[/b][/size]
+[IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
+
+Модуль не трогает ядро: блоки и страницы - элементы системного инфоблока, все операции идут через контроллеры. Для расширения - событие и публичный класс вывода.
+
+[b]Публичный вывод[/b]
+
+[CODE]\Awz\Editor\Render::section($sectionId);  // все блоки раздела
+\Awz\Editor\Render::ids([10, 11, 12]);    // выбранные блоки в заданном порядке
+\Awz\Editor\Render::item(15);             // один блок[/CODE]
+
+[b]Свои типы блоков[/b]
+
+[LIST]
+[*][b]onBlockTypesCollect[/b] - событие awz.editor: свой класс блока (getTitle, getSettingsConfig, getViewHtml, renderEdit) и свои свойства системного инфоблока
+[/LIST]
+
+[CODE]\Bitrix\Main\EventManager::getInstance()->registerEventHandlerCompatible(
+    'awz.editor', 'onBlockTypesCollect', 'vendor.myblock',
+    '\Vendor\Myblock\Events', 'onBlockTypesCollect'
+);
+// в обработчике: вернуть список своих типов блоков[/CODE]
+
+[b]REST-контроллеры[/b]
+
+[LIST]
+[*][b]awz:editor.Api.editor.*[/b] - сборка и правка: секции, блоки, права, версии, быстрые варианты (26 экшенов - см. «API для ИИ-агента»)
+[*][b]awz:editor.Api.editor.styleSet*[/b] - наборы стилей: styleSetList, styleSetSave, styleSetDelete
+[/LIST]
+
+[CODE]BX.ajax.runAction('awz:editor.Api.editor.itemSave', {
+    data: {id: 15, name: 'Баннер акции', params: {TITLE: 'Скидка 20%'}}
+});[/CODE]

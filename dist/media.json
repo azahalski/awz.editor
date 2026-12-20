@@ -1,0 +1,32 @@
+{
+ "icon": {
+  "bytes": 4560,
+  "file": "icon.png",
+  "h": 135,
+  "mime": "image/png",
+  "sha256": "317bd9caac1eca5cd75c16fd22f9cb081f040cecd0a5a06b3b268b107f72452c",
+  "source_bytes": 4560,
+  "url": "https://zahalski.dev/upload/awz.load.ai/ugs82p4ios.png",
+  "w": 135
+ },
+ "icon-256": {
+  "bytes": 8632,
+  "file": "icon_256.png",
+  "h": 256,
+  "mime": "image/png",
+  "sha256": "fba5b2fa3ea5885b748c61721f82f73930b00e8cedf8312a7988103467ff8250",
+  "source_bytes": 8632,
+  "url": "https://zahalski.dev/upload/awz.load.ai/ptsd12kj09.png",
+  "w": 256
+ },
+ "icon-512": {
+  "bytes": 18395,
+  "file": "icon_512.png",
+  "h": 512,
+  "mime": "image/png",
+  "sha256": "ff8a0b09c4b1dc40368cc4fef6cf91e5cc4e1fde679f18ac850c154b198832f3",
+  "source_bytes": 18395,
+  "url": "https://zahalski.dev/upload/awz.load.ai/kx1ahabush.png",
+  "w": 512
+ }
+}
