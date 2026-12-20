@@ -1,0 +1,145 @@
+.awz-editor-constructor{display:flex;gap:20px;}
+.awz-editor-blocks-list{flex:1;min-width:300px;}
+.awz-editor-block-row{border:1px solid #d5d8dc;border-radius:4px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;background:#fff;}
+.awz-editor-block-actions a{margin-left:8px;text-decoration:none;}
+.awz-editor-palette{width:260px;border:1px solid #d5d8dc;border-radius:4px;padding:10px;background:#fafbfc;}
+.awz-editor-palette-group{margin-bottom:12px;}
+.awz-editor-palette-title{font-weight:bold;margin-bottom:6px;}
+.awz-editor-add-block{display:block;margin-bottom:4px;}
+.awz-editor-field{margin-bottom:12px;}
+.awz-editor-field label{display:block;margin-bottom:4px;font-weight:500;}
+.awz-editor-block{position:relative;}
+.awz-editor-site-controls{position:absolute;top:4px;right:4px;display:none;gap:6px;
+    z-index:1;background:#fff;border:1px solid #d5d8dc;border-radius:4px;padding:2px 6px;}
+.awz-editor-block .awz-editor-site-controls{display:flex;}
+.awz-editor-site-controls a{cursor:pointer;padding:0 4px;text-decoration:none;}
+.awz-editor-edit-form .awz-editor-field{margin:10px 0;}
+
+/* отступы между блоками на странице и сброс вложенных стилей */
+.awz-editor-page .awz-editor-block{}
+.awz-editor-page .awz-editor-block:last-child{margin-bottom:0;}
+.awz-editor-page .awz-editor-block,.awz-editor-page .awz-editor-block *{box-sizing:border-box;}
+.awz-editor-page .awz-editor-block h1,.awz-editor-page .awz-editor-block h2,.awz-editor-page .awz-editor-block h3,.awz-editor-page .awz-editor-block h4,.awz-editor-page .awz-editor-block p,.awz-editor-page .awz-editor-block ul,.awz-editor-page .awz-editor-block ol,.awz-editor-page .awz-editor-block figure{margin:0;}
+.awz-editor-page .awz-editor-block ul,.awz-editor-page .awz-editor-block ol{padding-left:20px;}
+.awz-editor-page .awz-editor-block img{max-width:100%;height:auto;}
+.awz-editor-page .awz-editor-block .awz-editor-site-controls{margin:0;}
+.awz-editor-page .awz-editor-block[data-editable="Y"] {
+    padding:0;min-height:40px;border-top:1px dashed #000;
+}
+
+/* кнопка «Добавить блок» и модалка выбора */
+.awz-editor-add-btn{display:block;margin:5px auto;padding:3px 5px;border:1px dashed #99a4b1;border-radius:4px;background:#fafbfc;cursor:pointer;font-size:14px;}
+.awz-editor-add-btn:hover{background:#eef2f6;}
+.awz-editor-modal-overlay{position:fixed;inset:0;z-index:12000;background:rgba(30,40,50,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh;}
+.awz-editor-modal{width:min(860px,94vw);max-height:80vh;background:#fff;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;}
+.awz-editor-modal-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e3e7ec;font-size:16px;}
+.awz-editor-modal-close{cursor:pointer;font-size:24px;line-height:1;color:#7a848f;}
+.awz-editor-modal-body{display:flex;min-height:400px;overflow:hidden;}
+.awz-editor-modal-sections{    box-sizing: border-box;width:180px;min-width:180px;max-width:180px;border-right:1px solid #e3e7ec;padding:8px;overflow:auto;}
+.awz-editor-modal-sec{padding:8px 10px;border-radius:6px;cursor:pointer;font-weight:500;}
+.awz-editor-modal-sec:hover{background:#eef2f6;}
+.awz-editor-modal-sec.active{background:#e2ebf5;color:#1d5dc8;}
+.awz-editor-modal-cards{box-sizing: border-box;width:680px;min-width: 680px;flex:1;display:flex;flex-wrap:wrap;gap:12px;padding:12px;overflow:auto;align-content:flex-start;}
+.awz-editor-modal-card{width:186px;min-width:186px;max-width:186px;border:1px solid #e3e7ec;border-radius:8px;padding:8px;cursor:pointer;background:#fff;margin:0;}
+.awz-editor-modal-card:hover{border-color:#1d5dc8;box-shadow:0 2px 8px rgba(29,93,200,.15);}
+.awz-editor-modal-card svg,.awz-editor-modal-card .awz-editor-preview-img{width:100%;height:auto;aspect-ratio:120/70;display:block;background:#f6f8fa;border-radius:4px;object-fit:contain;}
+.awz-editor-modal-card-name{font-weight:600;margin-top:6px;}
+.awz-editor-modal-card-desc{font-size:12px;color:#697480;margin-top:2px;}
+.awz-editor-modal-cards .awz-editor-modal-card{margin:0;}
+.awz-editor-modal-card-btns{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin-top:8px;}
+.awz-editor-modal-btn{padding:3px 8px;border:1px solid #1d5dc8;border-radius:5px;background:#fff;color:#1d5dc8;cursor:pointer;font-size:12px;line-height:1.4;}
+.awz-editor-modal-btn:hover{background:#1d5dc8;color:#fff;}
+
+/* кнопка «Добавить блок» внизу страницы и модалка выбора */
+.awz-editor-add-btn:hover{background:#eef2f6;}
+.awz-editor-modal-overlay{position:fixed;inset:0;z-index:12000;background:rgba(30,40,50,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh;}
+.awz-editor-modal{width:min(860px,94vw);max-height:80vh;background:#fff;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;}
+.awz-editor-modal-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e3e7ec;font-size:16px;}
+.awz-editor-modal-close{cursor:pointer;font-size:24px;line-height:1;color:#7a848f;}
+.awz-editor-modal-body{display:flex;min-height:400px;overflow:hidden;}
+.awz-editor-modal-sections{    box-sizing: border-box;width:180px;min-width:180px;max-width:180px;border-right:1px solid #e3e7ec;padding:8px;overflow:auto;}
+.awz-editor-modal-sec{padding:8px 10px;border-radius:6px;cursor:pointer;font-weight:500;}
+.awz-editor-modal-sec:hover{background:#eef2f6;}
+.awz-editor-modal-sec.active{background:#e2ebf5;color:#1d5dc8;}
+.awz-editor-modal-cards{box-sizing: border-box;width:680px;min-width: 680px;flex:1;display:flex;flex-wrap:wrap;gap:12px;padding:12px;overflow:auto;align-content:flex-start;}
+.awz-editor-modal-card{width:186px;min-width:186px;max-width:186px;border:1px solid #e3e7ec;border-radius:8px;padding:8px;cursor:pointer;background:#fff;}
+.awz-editor-modal-card:hover{border-color:#1d5dc8;box-shadow:0 2px 8px rgba(29,93,200,.15);}
+.awz-editor-modal-card svg,.awz-editor-modal-card .awz-editor-preview-img{width:100%;height:auto;aspect-ratio:120/70;display:block;background:#f6f8fa;border-radius:4px;object-fit:contain;}
+.awz-editor-modal-card-name{font-weight:600;margin-top:6px;}
+.awz-editor-modal-card-desc{font-size:12px;color:#697480;margin-top:2px;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+}
+.awz-editor-modal-cards .awz-editor-modal-card{margin:0;}
+
+/* ссылки панели стилей (дубль правил из itembase::sbAssets - на случай старого PHP-кеша) */
+.awz-field-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.awz-field-styles-links{display:inline-flex;gap:10px;white-space:nowrap;margin-left:12px}
+.awz-field-styles-link,.awz-field-styles-copy,.awz-field-styles-paste{font-size:11px;color:#2f6db5;cursor:pointer;text-decoration:none;opacity:.85}
+.awz-field-styles-copy:hover,.awz-field-styles-paste:hover,.awz-field-styles-link:hover{text-decoration:underline;opacity:1}
+.awz-field-styles-link.active{color:#c00}
+
+/* права на страницу: кнопка рядом с «Добавить блок» и попап матрицы прав */
+.awz-editor-page-actions{display:flex;justify-content:center;align-items:center;gap:8px;margin:5px auto}
+.awz-editor-page-actions .awz-editor-add-btn{margin:0}
+.awz-editor-page-rights-modal{width:min(980px,94vw)}
+.awz-editor-page-rights-body{padding:14px 16px;overflow:auto}
+.awz-editor-page-rights-empty{padding:16px 0;color:#697480}
+.awz-editor-page-rights-obsolete{color:#98a1ad;font-weight:400;font-size:12px}
+.awz-editor-page-rights-foot{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid #e3e7ec}
+.awz-editor-page-rights-save,.awz-editor-page-rights-cancel{padding:6px 14px;border-radius:5px;cursor:pointer;font-size:13px;border:1px solid #1d5dc8}
+.awz-editor-page-rights-save{background:#1d5dc8;color:#fff}
+.awz-editor-page-rights-save:disabled{opacity:.6;cursor:default}
+.awz-editor-page-rights-cancel{background:#fff;color:#1d5dc8}
+
+/* Версии страницы (модалка) */
+.awz-editor-versions-body{padding:0 16px 8px}
+.awz-editor-versions-list{border:1px solid #e3e7ec;border-radius:8px;background:#fff;overflow:hidden;margin-top:10px}
+.awz-editor-versions-row{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #eef2f6;font-size:13px}
+.awz-editor-versions-row:last-child{border-bottom:0}
+.awz-editor-versions-num{color:#1d5dc8;font-weight:600;flex:0 0 auto}
+.awz-editor-versions-date{color:#333;flex:0 0 auto;white-space:nowrap}
+.awz-editor-versions-user{color:#697480;flex:0 0 auto;white-space:nowrap}
+.awz-editor-versions-comment{color:#98a1ad;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.awz-editor-versions-restore{margin-left:auto;padding:4px 12px;border:1px solid #1d5dc8;border-radius:5px;background:#fff;color:#1d5dc8;cursor:pointer;font-size:12px;flex:0 0 auto}
+.awz-editor-versions-restore:hover{background:#1d5dc8;color:#fff}
+.awz-editor-versions-restore:disabled{opacity:.6;cursor:default}
+
+/* Переключатель ширины (эмуляция брейкпоинтов сетки) */
+.awz-editor-width-bar{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;margin:10px 0 0}
+.awz-editor-width-btn{border:1px solid #d5dbe2;border-radius:5px;background:#fff;color:#333;padding:2px 9px;font-size:12px;line-height:18px;cursor:pointer;flex:0 0 auto}
+.awz-editor-width-btn:hover{background:#f2f5f8;border-color:#b9c2cc}
+.awz-editor-width-btn.active{background:#1d5dc8;border-color:#1d5dc8;color:#fff}
+.awz-editor-width-select{border:1px solid #d5dbe2;border-radius:5px;background:#fff;color:#333;padding:3px 6px;font-size:12px;line-height:18px;cursor:pointer;font-family:inherit;min-width:92px;max-width:none;width:auto;flex:0 0 auto;box-sizing:content-box;height:auto;margin:0}
+/* холст с выбранной шириной */
+[data-awz-w]{outline:1px dashed #9aa5b1;outline-offset:-1px}
+
+/* нижняя панель страницы: лого + кнопки сверху, разрешения — следующей строкой;
+   панель чуть наезжает вверх на контентный блок с тенью */
+.awz-editor-page-toolbar{display:flex;flex-direction:column;gap:8px;width:-moz-fit-content;width:fit-content;margin:-10px auto 0;padding:10px 14px 12px;border:1px dashed #b9c2cc;border-radius:0;background:#fff;box-shadow:0 6px 18px rgba(30,40,50,.16);position:relative;z-index:2;box-sizing:border-box}
+/* фиксация панели у нижнего края окна, когда она не видна (класс ставит site-editor.js) */
+.awz-editor-page-toolbar-fixed{position:fixed!important;bottom:0!important;left:50%!important;right:auto!important;top:auto!important;margin:0!important;transform:translateX(-50%)!important;border-bottom:0;z-index:1035;max-width:100%}
+.awz-editor-page-toolbar .awz-editor-width-bar{margin:0}
+.awz-editor-toolbar-top .awz-editor-width-bar{margin:0}
+.awz-editor-toolbar-top{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:16px}
+.awz-editor-toolbar-top .awz-editor-logo{width:100px;height:44px;background:url(/bitrix/css/awz.editor/logo-v9.svg) no-repeat center/contain}
+.awz-editor-toolbar-top .awz-editor-page-actions{margin:0}
+.awz-editor-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid #99a4b1;border-radius:4px;background:#fafbfc;color:#3b4652;cursor:pointer;line-height:1;font-size:0}
+.awz-editor-icon-btn:hover{background:#eef2f6;color:#1d5dc8;border-color:#1d5dc8}
+.awz-editor-icon-btn svg{width:16px;height:16px;display:block}
+
+/* брендирование модалок: лого слева от заголовка (высота под текст) */
+/* брендирование модалок: лого слева, заголовок по центру, крестик справа */
+.awz-editor-modal-head{position:relative;justify-content:center;align-items:center;padding:12px 64px;min-height:72px;font-size:20px;font-weight:700}
+.awz-editor-modal-head::before{content:"";position:absolute;left:20px;top:50%;transform:translateY(-50%);width:100px;height:44px;background:url(/bitrix/css/awz.editor/logo-v9.svg) no-repeat left center/contain}
+.awz-editor-modal-close{position:absolute;right:18px;top:50%;transform:translateY(-50%)}
+
+/* предпросмотр устройства: страница в iframe с реальным viewport выбранной ширины */
+/* z-index: выше sticky-шапки шаблона (.tks-header, 1035), но ниже слайдера Bitrix SidePanel (~1100+) */
+.awz-editor-device-overlay{position:fixed;inset:0;z-index:1036;background:rgba(20,26,34,.72);display:flex;align-items:flex-start;justify-content:center;padding:32px 16px 16px;overflow:auto;box-sizing:border-box}
+.awz-editor-device-wrap{background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 48px);max-height:920px;flex:0 0 auto}
+.awz-editor-device-bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px;background:#1d5dc8;color:#fff;font-size:12px;line-height:18px}
+.awz-editor-device-w{font-weight:600}
+.awz-editor-device-close{margin-left:auto;background:none;border:0;color:#fff;font-size:18px;line-height:1;cursor:pointer;padding:0 2px}
+.awz-editor-device-close:hover{opacity:.8}
+.awz-editor-device-wrap iframe{border:0;display:block;width:100%;height:100%;background:#fff}
