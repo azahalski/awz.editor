@@ -1,5 +1,5 @@
 # Архитектура модуля
-<!-- arch-start -->
+<!-- dev-start -->
 
 ## 1. Структура классов
 
@@ -98,4 +98,4 @@
 /bitrix/modules/awz.acl/install/db/mysql/unaccess.sql
 /bitrix/modules/awz.acl/install/db/pgsql/unaccess.sql
 
-<!-- arch-end -->
+<!-- dev-end -->
