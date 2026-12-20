@@ -7,10 +7,10 @@
     "status": "needs_review",
     "last_run_id": "awz.editor-1797775782",
     "archive_sha256": null,
-    "open_findings": 11,
+    "open_findings": 0,
     "blocking_findings_open": 0,
     "false_positive_findings": 0,
-    "accepted_risk_findings": 0,
+    "accepted_risk_findings": 11,
     "fixed_findings": 0,
     "removed_findings": 0,
     "total_findings": 11
@@ -59,7 +59,7 @@
       "fingerprint": "c61df86698075c6f723b5bc2281811f3",
       "type": "Authentication Bypass",
       "severity": "medium",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -90,6 +90,12 @@
           "action": "verify-on-latest-version",
           "confidence": "medium",
           "rationale": "Set to medium because the finding describes authorization bypass or privilege misuse, but not a direct high-impact IDOR, financial bug, or confirmed account takeover in the journal text."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -112,6 +118,14 @@
             "line": "19-26,56-90"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -120,7 +134,7 @@
       "fingerprint": "6bff46fe7c6616118bd71c8d327bb843",
       "type": "SQL Injection",
       "severity": "medium",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -151,6 +165,12 @@
           "action": "parameterize-query",
           "confidence": "medium",
           "rationale": "Kept as medium by default under the BUS Marketplace triage policy; raise only when exploit impact is proven beyond the journal text."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -173,6 +193,14 @@
             "line": "68-78"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -181,7 +209,7 @@
       "fingerprint": "43d94bc9aae21594c56826db1139deab",
       "type": "Path Traversal",
       "severity": "medium",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -212,6 +240,12 @@
           "action": "fix",
           "confidence": "medium",
           "rationale": "Severity left unchanged after review; no stronger Bitrix/BUS-specific downgrade condition was identified from the journal text alone."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -234,6 +268,14 @@
             "line": "131-138,179-206,320-378"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -242,7 +284,7 @@
       "fingerprint": "75e9f51400cfe5749a65e72d03107e4e",
       "type": "Information Disclosure",
       "severity": "low",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -273,6 +315,12 @@
           "action": "remove-debug-output",
           "confidence": "high",
           "rationale": "Kept/downgraded to low because absolute path disclosure is useful reconnaissance but usually does not create direct compromise in BUS without another vulnerability."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -295,6 +343,14 @@
             "line": "176-206"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -303,7 +359,7 @@
       "fingerprint": "1aa942e6fe6d08bca2890cd343262954",
       "type": "Insecure File Upload",
       "severity": "medium",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -334,6 +390,12 @@
           "action": "fix",
           "confidence": "medium",
           "rationale": "Severity left unchanged after review; no stronger Bitrix/BUS-specific downgrade condition was identified from the journal text alone."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -356,6 +418,14 @@
             "line": "293-347,354-442"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -364,7 +434,7 @@
       "fingerprint": "c5dca174ecc112a742406e4764fdc7b7",
       "type": "Cross-Site Scripting",
       "severity": "low",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -395,6 +465,12 @@
           "action": "harden-output-escaping",
           "confidence": "high",
           "rationale": "Downgraded because the journal describes a stored XSS source controlled by a Bitrix admin/content editor or another trusted content-management role. In BUS such users can normally publish HTML/JS through legitimate site-management mechanisms, so this is template hardening rather than a high module vulnerability unless a low-privileged/external source is proven."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -417,6 +493,14 @@
             "line": "701-744,758-793,1586-1615,1452-1581"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -425,7 +509,7 @@
       "fingerprint": "8107f516f016a91f9bcf0865ef72f28f",
       "type": "Cross-Site Scripting",
       "severity": "low",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -456,6 +540,12 @@
           "action": "harden-output-escaping",
           "confidence": "high",
           "rationale": "Downgraded because the journal describes a stored XSS source controlled by a Bitrix admin/content editor or another trusted content-management role. In BUS such users can normally publish HTML/JS through legitimate site-management mechanisms, so this is template hardening rather than a high module vulnerability unless a low-privileged/external source is proven."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -478,6 +568,14 @@
             "line": "199-200,262,288,293,297-299"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -486,7 +584,7 @@
       "fingerprint": "121e49ce7f4619e7b8f10c74635607aa",
       "type": "Cross-Site Scripting",
       "severity": "low",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -517,6 +615,12 @@
           "action": "harden-output-escaping",
           "confidence": "high",
           "rationale": "Downgraded because the journal describes a stored XSS source controlled by a Bitrix admin/content editor or another trusted content-management role. In BUS such users can normally publish HTML/JS through legitimate site-management mechanisms, so this is template hardening rather than a high module vulnerability unless a low-privileged/external source is proven."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -539,6 +643,14 @@
             "line": "331-332,404-406,417,424,468,476-480"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -547,7 +659,7 @@
       "fingerprint": "57ea6f2042cac55adef282f32fe99dac",
       "type": "Authentication Bypass",
       "severity": "medium",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -578,6 +690,12 @@
           "action": "verify-on-latest-version",
           "confidence": "medium",
           "rationale": "Set to medium because the finding describes authorization bypass or privilege misuse, but not a direct high-impact IDOR, financial bug, or confirmed account takeover in the journal text."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -600,6 +718,14 @@
             "line": "30-83,86-101,491"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -608,7 +734,7 @@
       "fingerprint": "0297f97afd9178daf2f24ffbe0818bfa",
       "type": "Authentication Bypass",
       "severity": "medium",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -639,6 +765,12 @@
           "action": "verify-on-latest-version",
           "confidence": "medium",
           "rationale": "Set to medium because the finding describes authorization bypass or privilege misuse, but not a direct high-impact IDOR, financial bug, or confirmed account takeover in the journal text."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -661,6 +793,14 @@
             "line": "26-76,157-185"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     },
@@ -669,7 +809,7 @@
       "fingerprint": "b6c02a6fcb0d44aa5d0c2f1f462aa214",
       "type": "Authentication Bypass",
       "severity": "medium",
-      "status": "open",
+      "status": "accepted_risk",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
       "resolved_run_id": null,
@@ -700,6 +840,12 @@
           "action": "verify-on-latest-version",
           "confidence": "medium",
           "rationale": "Set to medium because the finding describes authorization bypass or privilege misuse, but not a direct high-impact IDOR, financial bug, or confirmed account takeover in the journal text."
+        },
+        "partner_disposition": {
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski",
+          "updated_at": "2026-12-20T14:26:11+00:00"
         }
       },
       "events": [
@@ -722,6 +868,14 @@
             "line": "10-17,20-71"
           },
           "status": "open"
+        },
+        {
+          "run_id": "awz.editor-1797775782",
+          "event": "partner_disposition_updated",
+          "at": "2026-12-20T14:26:11+00:00",
+          "status": "accepted_risk",
+          "note": "",
+          "author": "Andrew Zahalski"
         }
       ]
     }
