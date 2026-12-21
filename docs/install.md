@@ -96,7 +96,7 @@ print(SITE_CHARSET);
 
 ## Вывод в ваших шаблонах
 
-Вывод блоков в своих шаблонах — согласно документации: [zahalski.dev/modules/awz.editor/templates](https://zahalski.dev/modules/awz.editor/templates/)
+Вывод блоков в своих шаблонах — согласно документации: [zahalski.dev/modules/awz.editor/docs](https://zahalski.dev/modules/awz.editor/docs/)
 
 Кратко:
 
@@ -112,6 +112,6 @@ echo Render::section($sectionId); // все блоки раздела систе
 
 ## Свой блок
 
-Редактор расширяется событием **onBlockTypesCollect**: свой тип блока в палитре конструктора и свои поля настроек. Полный пример (обработчик события, класс блока, поля, права): [zahalski.dev/modules/awz.editor/templates](https://zahalski.dev/modules/awz.editor/templates/)
+Редактор расширяется событием **onBlockTypesCollect**: свой тип блока в палитре конструктора и свои поля настроек. Полный пример (обработчик события, класс блока, поля, права): [zahalski.dev/modules/awz.editor/docs](https://zahalski.dev/modules/awz.editor/docs/)
 
 <!-- install-end -->
