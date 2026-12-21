@@ -78,7 +78,13 @@ trait Sections
             }
         }
         if ($rest) {
-            $result[] = ['id' => 'other', 'name' => 'Другое', 'items' => $rest];
+            $result[] = [
+                'id' => 'other',
+                'name' => 'Другое',
+                'note' => 'Блоки с повреждёнными идентификаторами: их тип (PROPERTY_TYPE) не найден в реестре блоков. Такие блоки нельзя добавить на страницу — их следует удалить.',
+                'broken' => true,
+                'items' => $rest,
+            ];
         }
         // разделы, созданные в админке (системный ИБ блоков и другие ИБ)
         foreach (Section::getList() as $section) {

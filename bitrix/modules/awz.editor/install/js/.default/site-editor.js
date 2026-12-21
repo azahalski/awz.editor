@@ -407,27 +407,24 @@ document.addEventListener('DOMContentLoaded', function(){
         if (!block) return;
         if (block.getAttribute('data-editable') !== 'Y') return;
         if (target.closest('[data-act]')) return;
+        var prop = t.getAttribute('data-prop') || 'default';
+        // data-prop="default" (корень блока или обёртка контента .awz-editor-text -
+        // оформление всего блока): клик по блоку/обёртке/пустому месту слайдер и
+        // инлайн НЕ открывает - слайдеры доступны только кнопками блока (карандашик -
+        // настройки, «Все стили» - кнопка панели быстрых стилей текстового поля)
+        if (prop === 'default' || t === block) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         // Другие незакрытые inline-контейнеры восстанавливают исходный элемент (без itemPatch).
         var page = getPageRoot();
         page.querySelectorAll('.awz-editor-inline-wrap[data-inline-wrap="1"]').forEach(function(w){
             var ws = w.__awzInlineSt;
             if (ws) restoreInlineElement(ws);
         });
-        var prop = t.getAttribute('data-prop') || 'default';
         var id = parseInt(block.getAttribute('data-block-id'), 10) || 0;
         if (!id) return;
-        var blockType = String(block.getAttribute('data-block-type') || '').toLowerCase();
-        var isBlockProp = prop === 'default' || prop === blockType;
-        if (isBlockProp) {
-            // data-prop="default" на корне блока или его обёртке (awz-editor-text) -
-            // оформление всего блока; на вложенном поле оформление поля не блокируем
-            if (t === block || (target.closest('.awz-editor-text') && t.closest('.awz-editor-text') === t)) {
-                e.preventDefault();
-                e.stopPropagation();
-                openPropPanelSlider(id, 'default', false);
-                return;
-            }
-        }
         e.preventDefault();
         e.stopPropagation();
         var existing = inlineEdit;
@@ -633,8 +630,10 @@ document.addEventListener('DOMContentLoaded', function(){
             // блока, обёртки блоков), control=default - сразу слайдер стилей блока
             // (propPanel full=Y), а не панель/редактирование текста
             if (st.quickControl === 'default' || st.quickIsBlock) {
+                // prop без поля в форме блока (например data-prop="default" у вложенной
+                // обёртки блока без .awz-editor-text): слайдер по клику не открываем -
+                // восстанавливаем исходный элемент; слайдеры доступны только кнопками блока
                 closeInlineEdit(false);
-                openPropPanelSlider(id, 'default', true);
                 return;
             }
             // поле есть в конфиге блока, но не текстовое (ITEM/ITEMS/ICONS/PLAY_COLOR):
@@ -1850,8 +1849,15 @@ window.showPicker = function(sections){
     var secsEl = overlay.querySelector('.awz-editor-modal-sections');
     overlay.querySelector('.awz-editor-modal-close').addEventListener('click', close);
     sections = Array.isArray(sections) ? sections : [];
+    var secNodes = [];
     var renderSec = function(s){
         cardsEl.innerHTML = '';
+        if (s.broken || s.note) {
+            var note = document.createElement('div');
+            note.className = 'awz-editor-modal-note' + (s.broken ? ' awz-editor-modal-note-broken' : '');
+            note.textContent = s.note || 'Блоки с повреждёнными идентификаторами: их тип не найден в реестре блоков. Такие блоки следует удалить.';
+            cardsEl.appendChild(note);
+        }
         (s.items || []).forEach(function(it){
             var card = document.createElement('div');
             card.className = 'awz-editor-modal-card';
@@ -1866,7 +1872,44 @@ window.showPicker = function(sections){
                 h += '<div class="awz-editor-modal-card-name">+ ' + it.name + '</div>';
                 h += '<div class="awz-editor-modal-card-desc">' + (it.description || '') + '</div>';
             }
+            if (s.broken && it.id > 0) {
+                h += '<div class="awz-editor-modal-card-btns"><button type="button" class="awz-editor-modal-btn awz-editor-modal-btn-del">Удалить</button></div>';
+            }
             card.innerHTML = h;
+            if (s.broken) {
+                // блок с повреждённым типом: только копирование не работает, карточка - с кнопкой «Удалить»
+                card.setAttribute('data-type', it.type || '');
+                var delBtn = card.querySelector('.awz-editor-modal-btn-del');
+                if (delBtn) {
+                    delBtn.addEventListener('click', function(e){
+                        e.stopPropagation();
+                        if (!confirm('Удалить блок «' + it.name + '» без возможности восстановления?')) return;
+                        delBtn.disabled = true;
+                        api('itemDeleteTemplate', {id: it.id}).then(function(){
+                            s.items = (s.items || []).filter(function(x){ return x.id !== it.id; });
+                            if (s.items.length) {
+                                renderSec(s);
+                            } else {
+                                var idx = sections.indexOf(s);
+                                if (idx >= 0) {
+                                    sections.splice(idx, 1);
+                                    if (secNodes[idx]) {
+                                        secNodes[idx].parentNode.removeChild(secNodes[idx]);
+                                        secNodes.splice(idx, 1);
+                                    }
+                                    if (sections.length) renderSec(sections[Math.min(idx, sections.length - 1)]);
+                                    else cardsEl.innerHTML = '';
+                                }
+                            }
+                        }).catch(function(res){
+                            delBtn.disabled = false;
+                            alert(apiErrorText(res, 'Не удалось удалить блок') + ' (id ' + it.id + ')');
+                        });
+                    });
+                }
+                cardsEl.appendChild(card);
+                return;
+            }
             if (it.iblockId) {
                 // элемент инфоблока: блок-«Компонент» с привязкой к элементу и ИБ
                 card.addEventListener('click', function(){
@@ -1890,6 +1933,7 @@ window.showPicker = function(sections){
         b.textContent = s.name || 'Без названия';
         b.addEventListener('click', function(){ renderSec(s); });
         secsEl.appendChild(b);
+        secNodes.push(b);
     });
     if (sections.length) renderSec(sections[0]);
 };

@@ -122,12 +122,14 @@ trait EditPage
                 $nameFieldHtml = $item->renderNameFieldHtml();
                 $propMsg = $this->buildPropMsgHtml($prop, true);
             } else {
-                $formHtml = $item->getPropPanelHtml($prop, false);
+                // в слайдере «Все стили» выводим полную форму блока (все параметры),
+                // лишние поля визуально скрываются в buildPageHtml (скрыть остальное)
+                $formHtml = $this->buildEditFormHtml($item, $prop);
                 $propMsg = $this->buildPropMsgHtml($prop, false);
             }
         }
 
-        $html = $this->buildPageHtml($id, $name, $formHtml, $rightsHtml, $error, $typeTitle, $typeClass, $topHtml, $sectionHtml, $usageHtml, $versionsHtml, $nameFieldHtml, $propMsg, true, $prop);
+        $html = $this->buildPageHtml($id, $name, $formHtml, $rightsHtml, $error, $typeTitle, $typeClass, $topHtml, $sectionHtml, $usageHtml, $versionsHtml, $nameFieldHtml, $propMsg, true, $prop, !$isFull);
 
         $response = new \Bitrix\Main\HttpResponse();
         $response->setContent($html);
@@ -224,11 +226,15 @@ trait EditPage
     }
 
     /** Форма полей: контролы рендерит сам класс блока (ItemBase::getEditFieldHtml) */
-    protected function buildEditFormHtml(Item $item): string
+    protected function buildEditFormHtml(Item $item, string $markProp = ''): string
     {
         $result = '';
         foreach ($item::getFormConfig() as $code => $field) {
-            $result .= $item->getEditFieldHtml((string)$code, (array)$field);
+            $code = (string)$code;
+            $one = $item->getEditFieldHtml($code, (array)$field);
+            if ($one === '') continue;
+            $html = $markProp !== '' ? '<div class="awz-form-field" data-field-code="'.htmlspecialcharsbx($code).'">'.$one.'</div>' : $one;
+            $result .= $html;
         }
         return $result;
     }
@@ -295,7 +301,9 @@ trait EditPage
             .'(function(){'
             .'  if (window.BX && typeof BX.message === "function") BX.message({'
             .'    LANGUAGE_ID: '.\Bitrix\Main\Web\Json::encode(\Bitrix\Main\Context::getCurrent()->getLanguage()).','
+            .'    bitrix_sessid: '.\Bitrix\Main\Web\Json::encode(bitrix_sessid()).','
             .'    SESSID: '.\Bitrix\Main\Web\Json::encode(bitrix_sessid()).','
+            .'    USER_ID: '.\Bitrix\Main\Web\Json::encode((string)(int)\Bitrix\Main\Engine\CurrentUser::get()->getId()).','
             .'    JS_CORE_WINDOW_SAVE: "Сохранить",'
             .'    JS_CORE_WINDOW_CANCEL: "Отменить",'
             .'    JS_CORE_WINDOW_CLOSE: "Закрыть",'
@@ -306,10 +314,15 @@ trait EditPage
             .'    phpUploadMaxFilesize: '.\Bitrix\Main\Web\Json::encode(
                 (string)(ini_get('upload_max_filesize') ?: '')
             ).','
+            .'});'
             .'})();'
             .'</script>';
         // 2) расширения ядра через Init(bReturn=true) - теги для прямого вывода
         // (Asset в ajax-контроллере не рендерится, Extension::load() здесь не работает)
+        // ВАЖНО: HTML формы (FileInput::show()) уже вызвал CJSCore::Init(['fileinput']) и
+        // помечает 'uploader' как загруженный - поэтому Init(['uploader']) здесь пуст
+        // (BX.Uploader не появляется в странице, FileInput падает на Hash/getInstance).
+        // Поэтому скрипты загрузчика выводим явными тегами ниже (блок $must).
         // md5 обязателен: BX.md5.Hash используется в core_fileinput
         $init = '';
         try {
@@ -333,14 +346,39 @@ trait EditPage
             '/bitrix/js/main/core/core_popup.min.js',
             '/bitrix/js/main/core/core_dd.min.js',
             '/bitrix/js/main/core/core_canvas.min.js',
+            '/bitrix/js/main/core/core_uploader/common.min.js',
+            '/bitrix/js/main/core/core_uploader/queue.min.js',
+            '/bitrix/js/main/core/core_uploader/file.min.js',
+            '/bitrix/js/main/core/core_uploader/uploader.min.js',
             '/bitrix/js/main/core/core_fileinput.min.js',
         ];
         foreach ($must as $src) {
-            // дедуп по имени без расширения: Init может отдать и core.js, и core.min.js
-            $needle = preg_replace('/(\.min)?\.js$/', '', basename($src));
+            // дедуп по имени: для uploader-файлов (common/queue/file/uploader) имя basename
+            // у всех разное, а вот core.min.js уже мог быть в $init - его не дублируем
+            $needle = basename($src);
             if (mb_stripos($head, $needle) !== false) continue;
             $head .= '<script type="text/javascript" src="'.$src.'"></script>';
         }
+        // 4.1) сообщения загрузчика: phpMaxFileUploads / phpPostMaxSize / phpUploadMaxFilesize /
+        // bxImageExtensions / lang uploader - читает BX.Uploader и FileInput (без них upload не работает)
+        $head .= '<script type="text/javascript">(window.BX||top.BX).message('.json_encode([
+            'phpMaxFileUploads' => (string)ini_get('max_file_uploads'),
+            'phpPostMaxSize' => \CUtil::Unformat(ini_get('post_max_size')),
+            'phpUploadMaxFilesize' => \CUtil::Unformat(ini_get('upload_max_filesize')),
+            'bxImageExtensions' => implode(',', (array)\CFile::GetImageExtensions()),
+            'bxUploaderLog' => 'N',
+            'FILE_BAD_SIZE' => 'Превышен максимальный размер загружаемого файла',
+            'UPLOADER_UPLOADING_ERROR' => 'Ошибка загрузки.',
+            'UPLOADER_UPLOADING_ERROR1' => 'Некорректный ответ сервера.',
+            'UPLOADER_UPLOADING_ERROR2' => 'Ошибка при загрузке файла. Проверьте права на доступ к файлу.',
+            'UPLOADER_UPLOADING_ERROR3' => 'Файл не загружен.',
+            'UPLOADER_UPLOADING_ERROR4' => 'Размер файла слишком велик.',
+            'UPLOADER_UPLOADING_ERROR5' => 'Не удалось получить файл с сервера.',
+            'UPLOADER_UPLOADING_ERROR6' => 'Не хватает места на сервере.',
+            'UPLOADER_INPUT_IS_NOT_DEFINED' => 'Не указан файл для загрузки.',
+            'UPLOADER_ACTION_URL_NOT_DEFINED' => 'Не задан путь для обработки данных.',
+        ], JSON_UNESCAPED_UNICODE).');</script>';
+        $head .= '<link href="/bitrix/js/main/core/css/core_fileinput.min.css" type="text/css" rel="stylesheet">';
         $head .= '<link href="/bitrix/js/main/core/css/core_window.css" type="text/css" rel="stylesheet">';
         // 5) стили кнопок/форм/иконок + загрузчик (BX.Uploader/BX.UploaderUtils) - теги для прямого вывода
         foreach (['ui.buttons', 'ui.forms', 'ui.icons'] as $ext) {
@@ -376,11 +414,64 @@ trait EditPage
         return $head;
     }
 
+    /**
+     * Режим «Все стили» (скрыть остальное): в полной форме блока оставляем видимой
+     * только панель стилей выбранного поля/блока, остальные поля — визуально скрыты.
+     * ВАЖНО: скрытие только CSS (display:none), поля остаются в DOM и отдаются в
+     * awzCollect/itemSave - иначе itemSave (replace PARAMS) обнулит остальные параметры.
+     * Выбранное поле = $prop; '' / 'default' — набор общих параметров оформления блока.
+     * Входный $formHtml размечен обёртками .awz-form-field[data-field-code].
+     */
+    protected function filterFormForProp(string $formHtml, string $prop): string
+    {
+        $prop = trim($prop);
+        $isBlockProp = ($prop === '' || $prop === 'default');
+        if ($isBlockProp) {
+            // оформление блока: панель стилей блока рендерится ВНУТРИ поля BP,
+            // а SB-группа (BLOCK_CLASS/BG/WRAP_CLASS/WRAP_BG) - один awz-sb-row,
+            // поэтому оставляем BP и все поля SB-группы (сетка и прочее скрыты)
+            $allow = ['BP', 'BLOCK_CLASS', 'BG', 'WRAP_CLASS', 'WRAP_BG'];
+        } else {
+            // выбранное поле - его поле и панель стилей; BP - переключатель устройств
+            // (панель стилей поля рендерится внутри его awz-field-wrap)
+            $allow = [$prop, 'BP'];
+        }
+        // каждый элемент формы - <div class="awz-form-field" data-field-code="CODE">...</div>
+        $parts = preg_split('/(?=<div class="awz-form-field")/', $formHtml);
+        if (!$parts) return $formHtml;
+        $out = '';
+        foreach ($parts as $part) {
+            if ($part === '') continue;
+            $code = '';
+            if (preg_match('/data-field-code="([^"]+)"/', $part, $m)) {
+                $code = $m[1];
+            }
+            if ($code === '' || in_array($code, $allow, true)) {
+                // выбранное поле: панель стилей раскрыта сразу (как в propPanel было);
+                // в оформлении блока (default) раскрывается панель BP (со всеми стилями блока)
+                $openCode = $isBlockProp ? 'BP' : $prop;
+                if ($code !== '' && $code === $openCode) {
+                    $part = str_replace('<div class="awz-field-styles" style="display:none">', '<div class="awz-field-styles" style="display:block">', $part);
+                    $part = str_replace('<a href="#" class="awz-field-styles-link">', '<a href="#" class="awz-field-styles-link active">', $part);
+                }
+                $out .= $part;
+            } else {
+                // визуально скрываем, но оставляем в DOM (значения уйдут в itemSave)
+                $out .= preg_replace('/^(<div class="awz-form-field")/', '$1 style="display:none"', $part, 1);
+            }
+        }
+        return $out;
+    }
+
     /** Полный HTML страницы (стили + форма + версии + JS сохранения) */
-    protected function buildPageHtml(int $id, string $name, string $formHtml, string $rightsHtml, string $error, string $typeTitle = '', string $typeClass = '', string $topHtml = '', string $sectionHtml = '', string $usageHtml = '', string $versionsHtml = '', string $nameFieldHtml = '', string $propMsg = '', bool $propMode = false, string $prop = 'default'): string
+    protected function buildPageHtml(int $id, string $name, string $formHtml, string $rightsHtml, string $error, string $typeTitle = '', string $typeClass = '', string $topHtml = '', string $sectionHtml = '', string $usageHtml = '', string $versionsHtml = '', string $nameFieldHtml = '', string $propMsg = '', bool $propMode = false, string $prop = 'default', bool $hideRest = false): string
     {
         // лого редактора (svg-файл из css модуля)
 
+        $formHtmlOut = $formHtml;
+        if ($hideRest && $formHtml !== '') {
+            $formHtmlOut = $this->filterFormForProp($formHtml, $prop);
+        }
         $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'.htmlspecialcharsbx($name ?: 'Блок').'</title>'
             .'<style>'
             .'.awz-editor-logo{background:url("/bitrix/css/awz.editor/logo-v9.svg") no-repeat center/contain;display:inline-block;flex:0 0 auto}'
@@ -490,7 +581,7 @@ trait EditPage
                     : '<div class="awz-field"><label>Название</label>'
                     .'<input type="text" class="awz-editor-input" id="awzName" value="'.htmlspecialcharsbx($name).'"></div>')
                 .$sectionHtml
-                .$formHtml
+                .$formHtmlOut
                 .$rightsHtml
                 .$versionsHtml
                 .'<div class="awz-btns">'

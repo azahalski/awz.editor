@@ -21,6 +21,7 @@ trait Items
             'itemSave' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
             'itemPatch' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
             'itemDelete' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
+            'itemDeleteTemplate' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
             'itemMove' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
             'itemsSave' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
             'rightsSave' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
@@ -105,6 +106,16 @@ trait Items
             $content = (string)($template->getRaw()['DETAIL_TEXT'] ?? '');
             if ($content !== '' && !$item->setContent($content)) {
                 $this->errorCollection[] = new \Bitrix\Main\Error('Content copy error'.(Item::$lastError ? ': '.Item::$lastError : ''));
+            }
+            // файлы (фон, превью, файловые свойства) - отдельные копии, чтобы копия не теряла картинки
+            try {
+                $item->copyFilesFrom($template->getId());
+            } catch (\Throwable $e) {
+                \Awz\Editor\Logger::error('itemAdd: ошибка копирования файлов', [
+                    'item_id' => $item->getId(),
+                    'source_id' => $template->getId(),
+                    'error' => $e->getMessage(),
+                ]);
             }
         }
         // версионность: начальный снимок состояния блока
@@ -636,6 +647,40 @@ trait Items
         }
         Item::clearCache($id);
         \Awz\Editor\PageRights::clearCache($targetPageId);
+        return ['id' => $id];
+    }
+
+    /** Удаление блока-шаблона по id без привязки к странице (для раздела «Другое» с повреждёнными типами) */
+    public function itemDeleteTemplateAction(int $id = 0): ?array
+    {
+        if (!$this->checkEditSettings()) return null;
+        $iblockId = \Awz\Editor\Iblock::getIblockId();
+        if (!$iblockId) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('No iblock');
+            return null;
+        }
+        $row = \CIBlockElement::GetList([], ['IBLOCK_ID' => $iblockId, 'ID' => $id], false, false, ['ID', 'IBLOCK_SECTION_ID'])->GetNext(true, false);
+        if (!$row) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Not found');
+            return null;
+        }
+        // только «битые» шаблоны: без раздела, не страница/версия, не привязан к странице, тип не в реестре блоков
+        $type = '';
+        $typeRes = \CIBlockElement::GetProperty($iblockId, $id, [], ['CODE' => 'TYPE']);
+        while ($p = $typeRes->Fetch()) {
+            if ((string)$p['VALUE'] !== '') { $type = (string)$p['VALUE']; break; }
+        }
+        if ((int)($row['IBLOCK_SECTION_ID'] ?? 0) !== 0
+            || $type === 'page' || $type === \Awz\Editor\Versions::TYPE_VERSION
+            || \Awz\Editor\Items\Registry::getItemClass(\Awz\Editor\Items\Registry::getTypeCode($type))) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Not a broken template');
+            return null;
+        }
+        if (!\CIBlockElement::Delete($id)) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Delete error');
+            return null;
+        }
+        Item::clearCache($id);
         return ['id' => $id];
     }
 

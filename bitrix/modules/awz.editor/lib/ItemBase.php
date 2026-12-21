@@ -3146,4 +3146,186 @@ HTML;
         $item->raw = $row;
         return $item;
     }
+
+    /**
+     * Копирование файловых полей блока (фон, превью, файловые свойства) с исходного
+     * элемента на копию - при копировании блока из палитры (itemAdd copy=1).
+     * Параметры блока копируются как есть, а файлы (DETAIL_PICTURE, PREVIEW_PICTURE,
+     * файловые свойства со значениями-id) у нового элемента нужно продублировать,
+     * иначе копия теряет картинки.
+     */
+    public function copyFilesFrom(int $sourceId): void
+    {
+        if (!$this->id || $sourceId <= 0) return;
+        $source = self::loadRow($sourceId);
+        if (!$source) return;
+        $props = is_array($source['PROPERTIES'] ?? null) ? $source['PROPERTIES'] : [];
+        $propsValues = [];
+        // карта старый id файла => новый id файла (для параметров со ссылками на файлы, напр. ITEMS)
+        $idMap = [];
+        foreach ($props as $code => $prop) {
+            if (!is_array($prop)) continue;
+            $type = (string)($prop['PROPERTY_TYPE'] ?? '');
+            if ($type !== 'F') continue;
+            // и только файловые значения-числа (id файла)
+            $raw = $prop['~VALUE'] ?? ($prop['VALUE'] ?? null);
+            $vals = is_array($raw) ? $raw : [$raw];
+            $ids = [];
+            foreach ($vals as $v) {
+                if (is_numeric($v) && (int)$v > 0) $ids[] = (int)$v;
+            }
+            if ($ids === []) continue;
+            // поле служебное/версионное (VER_ID и т.п. - строковые) отсекается типом F
+            $newIds = [];
+            foreach ($ids as $fid) {
+                $newId = self::copyFile($fid);
+                if ($newId > 0) {
+                    $newIds[] = $newId;
+                    $idMap[$fid] = $newId;
+                }
+            }
+            if ($newIds === []) continue;
+            // ВАЖНО: значение F-свойства ядро само копирует по маске (F~n / VALUE+DESCRIPTION),
+            // если передать id - SetPropertyValuesEx считает его массивом и пишет 0.
+            // Поэтому пишем id напрямую через Update PROPERTY_VALUES по маске "F~<n>".
+            $propsValues[$code] = $newIds;
+        }
+        // поля элемента: DETAIL_PICTURE / PREVIEW_PICTURE
+        $fields = [];
+        foreach (['DETAIL_PICTURE', 'PREVIEW_PICTURE'] as $field) {
+            $fid = (int)($source[$field] ?? 0);
+            if ($fid <= 0) continue;
+            $newId = self::copyFile($fid);
+            if ($newId > 0) {
+                $fields[$field] = \CFile::MakeFileArray($newId);
+                $idMap[$fid] = $newId;
+            }
+        }
+        if ($fields !== []) {
+            $el = new \CIBlockElement();
+            $el->Update($this->id, $fields, false, false, true);
+        }
+        if ($propsValues !== []) {
+            $iblockId = Iblock::getIblockId();
+            // Update(PROPERTY_VALUES) ядра прогоняет SetPropertyValues по ВСЕМ свойствам ИБ:
+            // свойства, которых нет в PROPERTY_VALUES, ядро считает «не переданными» и УДАЛЯЕТ.
+            // Поэтому берём текущие значения всех не-F свойств копии и добавляем их в тот же Update.
+            $setProps = [];
+            $cur = self::loadRow($this->id);
+            foreach (($cur['PROPERTIES'] ?? []) as $code => $p) {
+                if (!is_array($p)) continue;
+                if ((string)($p['PROPERTY_TYPE'] ?? '') === 'F') continue;
+                $v = $p['~VALUE'] ?? ($p['VALUE'] ?? null);
+                if ($v === null || $v === '') continue;
+                $setProps[$code] = $v;
+            }
+            foreach ($propsValues as $code => $newIds) {
+                $multi = false;
+                foreach ($props as $pc => $pp) {
+                    if ($pc === $code && ($pp['MULTIPLE'] ?? 'N') === 'Y') { $multi = true; break; }
+                }
+                $arr = [];
+                foreach ($newIds as $i => $fid) {
+                    // "F~<n>" - маска для F-свойств: Update/SetPropertyValues сохранит id файла как есть
+                    $arr[($multi ? 'F~n'.$i : 'F~0')] = $fid;
+                }
+                $setProps[$code] = $arr;
+            }
+            $el = new \CIBlockElement();
+            $el->Update($this->id, ['PROPERTY_VALUES' => $setProps], false, false, true);
+        }
+        // параметры блока ключуются id файлов (напр. ITEMS => [<fileId> => [...]] и ITEMS_ORDER)
+        // - переносим на новые id, иначе заголовки/описания пунктов теряют привязку к копиям фото
+        if ($idMap !== []) {
+            $this->remapParamsFileIds($idMap);
+        }
+        self::clearCache($this->id);
+    }
+
+    /**
+     * Замена id файлов в параметрах блока по карте старый=>новый:
+     * ITEMS (объект по id файла), ITEMS_ORDER (строка id через запятую),
+     * а также ячейки-массивы, целиком состоящие из id файлов (напр. список фото).
+     * @param array<int,int> $idMap
+     */
+    protected function remapParamsFileIds(array $idMap): void
+    {
+        if ($idMap === []) return;
+        $params = $this->getParams();
+        if ($params === []) return;
+        $changed = false;
+        foreach ($params as $code => $value) {
+            if (!is_string($code)) continue;
+            // ITEMS - JSON-строка/массив, ключи = id файлов
+            if ($code === 'ITEMS' && ($value !== '' && $value !== null)) {
+                $data = $value;
+                if (is_string($value)) {
+                    try { $data = Json::decode($value); } catch (\Throwable $e) { $data = null; }
+                    if (!is_array($data)) continue;
+                }
+                if (is_array($data)) {
+                    $new = [];
+                    foreach ($data as $k => $v) {
+                        $nk = (is_numeric($k) && isset($idMap[(int)$k])) ? $idMap[(int)$k] : $k;
+                        $new[$nk] = $v;
+                    }
+                    if ($new !== $data) {
+                        $params[$code] = is_string($value) ? Json::encode($new) : $new;
+                        $changed = true;
+                    }
+                }
+                continue;
+            }
+            if ($code === 'ITEMS_ORDER' && is_string($value) && $value !== '') {
+                $parts = [];
+                foreach (explode(',', $value) as $fid) {
+                    $fid = (int)trim($fid);
+                    if ($fid <= 0) continue;
+                    $parts[] = (string)($idMap[$fid] ?? $fid);
+                }
+                $newVal = implode(',', $parts);
+                if ($newVal !== $value) {
+                    $params[$code] = $newVal;
+                    $changed = true;
+                }
+                continue;
+            }
+            if (is_array($value) && $value !== [] && array_keys($value) === range(0, count($value) - 1)) {
+                // список скалярных id файлов
+                $allInt = true;
+                $newList = [];
+                foreach ($value as $v) {
+                    if (!(is_int($v) || (is_string($v) && ctype_digit($v))) || (int)$v <= 0) { $allInt = false; break; }
+                    $fid = (int)$v;
+                    $newList[] = $idMap[$fid] ?? $fid;
+                }
+                if ($allInt && $newList !== $value) {
+                    $params[$code] = $newList;
+                    $changed = true;
+                }
+            }
+        }
+        if ($changed) {
+            $this->setParams($params);
+            $this->save();
+        }
+    }
+
+    /** Копия файла в /upload (новый id файла; 0 при ошибке) */
+    protected static function copyFile(int $fileId): int
+    {
+        if ($fileId <= 0) return 0;
+        $info = \CFile::GetFileArray($fileId);
+        if (!is_array($info) || empty($info['FILE_NAME'])) return 0;
+        $path = (string)($info['SRC'] ?? '');
+        if ($path === '') return 0;
+        $abs = $_SERVER['DOCUMENT_ROOT'].$path;
+        if (!is_file($abs)) return 0;
+        $fileArr = \CFile::MakeFileArray($abs);
+        if (!$fileArr) return 0;
+        $fileArr['name'] = (string)($info['ORIGINAL_NAME'] ?? $info['FILE_NAME']);
+        $fileArr['MODULE_ID'] = 'awz.editor';
+        $newId = \CFile::SaveFile($fileArr, 'awz.editor');
+        return (int)$newId;
+    }
 }

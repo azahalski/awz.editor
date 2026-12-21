@@ -50,6 +50,11 @@
 .awz-editor-modal-card-btns{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin-top:8px;}
 .awz-editor-modal-btn{padding:3px 8px;border:1px solid #1d5dc8;border-radius:5px;background:#fff;color:#1d5dc8;cursor:pointer;font-size:12px;line-height:1.4;}
 .awz-editor-modal-btn:hover{background:#1d5dc8;color:#fff;}
+.awz-editor-modal-note{flex:0 0 100%;padding:8px 10px;border-radius:6px;background:#fff4e5;border:1px solid #f0c48a;color:#7a4a00;font-size:13px;line-height:1.4;}
+.awz-editor-modal-note-broken{background:#fdecea;border-color:#e6a5a0;color:#8a1f17;}
+.awz-editor-modal-btn-del{border-color:#c0392b;color:#c0392b;}
+.awz-editor-modal-btn-del:hover{background:#c0392b;color:#fff;}
+.awz-editor-modal-btn:disabled{opacity:.6;cursor:default;}
 
 /* кнопка «Добавить блок» внизу страницы и модалка выбора */
 .awz-editor-add-btn:hover{background:#eef2f6;}
