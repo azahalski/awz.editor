@@ -18,13 +18,19 @@ class AwzEditorLandingblockComponent extends CBitrixComponent
         }
 
         $this->arResult['ELEMENT_ID'] = (int)($this->arParams['ELEMENT_ID'] ?? 0);
-
-        $item = \Awz\Editor\ItemBase::load($this->arResult['ELEMENT_ID']);
+        // предпросмотр версии отката (Versions::renderBlockFromData): блок из снимка без проверки прав;
+        // ITEM_OVERRIDE - готовый объект блока (параметры/контент/права из снимка)
+        $previewOnly = (string)($this->arParams['PREVIEW_ONLY'] ?? 'N') === 'Y';
+        $override = $this->arParams['ITEM_OVERRIDE'] ?? null;
+        $item = ($override instanceof \Awz\Editor\ItemBase)
+            ? $override
+            : \Awz\Editor\ItemBase::load($this->arResult['ELEMENT_ID']);
         if ($item) {
             $this->arResult['TYPE'] = $item::getTypeCode();
             $this->arResult['ITEM'] = $item;
             $this->arResult['CONTENT'] = $item->getViewHtml();
-            $this->arResult['CAN_EDIT'] = !isset($_REQUEST['noedit']) && $item->canEdit();
+            // в предпросмотре версии блока не редактируются (только просмотр), права не проверяются
+            $this->arResult['CAN_EDIT'] = !$previewOnly && !isset($_REQUEST['noedit']) && $item->canEdit();
         } else {
             $this->arResult['ITEM'] = null;
             $this->arResult['CONTENT'] = '';

@@ -22,6 +22,8 @@
 .awz-edt-font-38 {font-size:2.375rem;}
 .awz-edt-font-40 {font-size:2.5rem;}
 .awz-edt-font-44 {font-size:2.75rem;}
+.awz-edt-f-fw-light {font-weight:300;}
+.awz-edt-f-fw-normal {font-weight:400;}
 .awz-edt-f-fw-medium {font-weight:500;}
 .awz-edt-f-fw-semibold {font-weight:600;}
 .awz-edt-f-fw-bold {font-weight:700;}
@@ -31,6 +33,7 @@
 .awz-edt-ftr-fs-uppercase {text-transform:uppercase;}
 .awz-edt-ftr-fs-lowercase {text-transform:lowercase;}
 .awz-edt-ftr-fs-capitalize {text-transform:capitalize;}
+.awz-edt-ftr-fs-none {text-transform:none;}
 .awz-edt-font-lh-105 {line-height:105%;}
 .awz-edt-font-lh-115 {line-height:115%;}
 .awz-edt-font-lh-125 {line-height:125%;}
@@ -72,6 +75,8 @@
     .awz-edt-font-sm-38 {font-size:2.375rem;}
     .awz-edt-font-sm-40 {font-size:2.5rem;}
     .awz-edt-font-sm-44 {font-size:2.75rem;}
+    .awz-edt-f-sm-fw-light {font-weight:300;}
+    .awz-edt-f-sm-fw-normal {font-weight:400;}
     .awz-edt-f-sm-fw-medium {font-weight:500;}
     .awz-edt-f-sm-fw-semibold {font-weight:600;}
     .awz-edt-f-sm-fw-bold {font-weight:700;}
@@ -81,6 +86,7 @@
     .awz-edt-ftr-sm-fs-uppercase {text-transform:uppercase;}
     .awz-edt-ftr-sm-fs-lowercase {text-transform:lowercase;}
     .awz-edt-ftr-sm-fs-capitalize {text-transform:capitalize;}
+    .awz-edt-ftr-sm-fs-none {text-transform:none;}
     .awz-edt-font-sm-lh-105 {line-height:105%;}
     .awz-edt-font-sm-lh-115 {line-height:115%;}
     .awz-edt-font-sm-lh-125 {line-height:125%;}
@@ -123,6 +129,8 @@
     .awz-edt-font-md-38 {font-size:2.375rem;}
     .awz-edt-font-md-40 {font-size:2.5rem;}
     .awz-edt-font-md-44 {font-size:2.75rem;}
+    .awz-edt-f-md-fw-light {font-weight:300;}
+    .awz-edt-f-md-fw-normal {font-weight:400;}
     .awz-edt-f-md-fw-medium {font-weight:500;}
     .awz-edt-f-md-fw-semibold {font-weight:600;}
     .awz-edt-f-md-fw-bold {font-weight:700;}
@@ -132,6 +140,7 @@
     .awz-edt-ftr-md-fs-uppercase {text-transform:uppercase;}
     .awz-edt-ftr-md-fs-lowercase {text-transform:lowercase;}
     .awz-edt-ftr-md-fs-capitalize {text-transform:capitalize;}
+    .awz-edt-ftr-md-fs-none {text-transform:none;}
     .awz-edt-font-md-lh-105 {line-height:105%;}
     .awz-edt-font-md-lh-115 {line-height:115%;}
     .awz-edt-font-md-lh-125 {line-height:125%;}
@@ -174,6 +183,8 @@
     .awz-edt-font-lg-38 {font-size:2.375rem;}
     .awz-edt-font-lg-40 {font-size:2.5rem;}
     .awz-edt-font-lg-44 {font-size:2.75rem;}
+    .awz-edt-f-lg-fw-light {font-weight:300;}
+    .awz-edt-f-lg-fw-normal {font-weight:400;}
     .awz-edt-f-lg-fw-medium {font-weight:500;}
     .awz-edt-f-lg-fw-semibold {font-weight:600;}
     .awz-edt-f-lg-fw-bold {font-weight:700;}
@@ -183,6 +194,7 @@
     .awz-edt-ftr-lg-fs-uppercase {text-transform:uppercase;}
     .awz-edt-ftr-lg-fs-lowercase {text-transform:lowercase;}
     .awz-edt-ftr-lg-fs-capitalize {text-transform:capitalize;}
+    .awz-edt-ftr-lg-fs-none {text-transform:none;}
     .awz-edt-font-lg-lh-105 {line-height:105%;}
     .awz-edt-font-lg-lh-115 {line-height:115%;}
     .awz-edt-font-lg-lh-125 {line-height:125%;}
@@ -225,6 +237,8 @@
     .awz-edt-font-xl-38 {font-size:2.375rem;}
     .awz-edt-font-xl-40 {font-size:2.5rem;}
     .awz-edt-font-xl-44 {font-size:2.75rem;}
+    .awz-edt-f-xl-fw-light {font-weight:300;}
+    .awz-edt-f-xl-fw-normal {font-weight:400;}
     .awz-edt-f-xl-fw-medium {font-weight:500;}
     .awz-edt-f-xl-fw-semibold {font-weight:600;}
     .awz-edt-f-xl-fw-bold {font-weight:700;}
@@ -234,6 +248,7 @@
     .awz-edt-ftr-xl-fs-uppercase {text-transform:uppercase;}
     .awz-edt-ftr-xl-fs-lowercase {text-transform:lowercase;}
     .awz-edt-ftr-xl-fs-capitalize {text-transform:capitalize;}
+    .awz-edt-ftr-xl-fs-none {text-transform:none;}
     .awz-edt-font-xl-lh-105 {line-height:105%;}
     .awz-edt-font-xl-lh-115 {line-height:115%;}
     .awz-edt-font-xl-lh-125 {line-height:125%;}
@@ -257,6 +272,8 @@
     .awz-edt-font-xxl-lh-110 {line-height:110%;}
     .awz-edt-font-xxl-lh-120 {line-height:120%;}
     .awz-edt-font-xxl-lh-130 {line-height:130%;}
+    .awz-edt-f-xxl-fw-light {font-weight:300;}
+    .awz-edt-f-xxl-fw-normal {font-weight:400;}
     .awz-edt-f-xxl-fw-medium {font-weight:500;}
     .awz-edt-f-xxl-fw-semibold {font-weight:600;}
     .awz-edt-f-xxl-fw-bold {font-weight:700;}
@@ -266,6 +283,7 @@
     .awz-edt-ftr-xxl-fs-uppercase {text-transform:uppercase;}
     .awz-edt-ftr-xxl-fs-lowercase {text-transform:lowercase;}
     .awz-edt-ftr-xxl-fs-capitalize {text-transform:capitalize;}
+    .awz-edt-ftr-xxl-fs-none {text-transform:none;}
     .awz-edt-font-xxl-lh-105 {line-height:105%;}
     .awz-edt-font-xxl-lh-115 {line-height:115%;}
     .awz-edt-font-xxl-lh-125 {line-height:125%;}

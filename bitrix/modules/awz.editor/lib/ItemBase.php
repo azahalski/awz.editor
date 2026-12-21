@@ -18,6 +18,28 @@ abstract class ItemBase
     /** Брейкпоинты суперблок-виджетов (def = все устройства, каскад от меньшего) */
     protected const SB_BPS = ['def', 'sm', 'md', 'lg', 'xl'];
 
+    /**
+     * Типы виджетов панели «Стили» (data-kind) - реестр JS-обработчиков в panels.js
+     * (sbInitWidget / initQuickRawWidget; при добавлении вида виджета - дополнить).
+     *  tabs       - табы устройств (свой переключатель брейкпоинта для панели);
+     *  seg        - сегмент-кнопки (единое значение, без брейкпоинтов);
+     *  seg-r      - сегмент-кнопки по брейкпоинтам (global-табы);
+     *  cards-r    - карточки-пресеты по брейкпоинтам;
+     *  control-r  - единый контрол «− [значение ▾] +»: список значений data-items, клик по
+     *               значению - выпадающий список; везде вместо степперов ± (шрифт, радиус,
+     *               рамка, gap, отступы t/r/b/l/all, панель быстрых стилей);
+     *  box-r      - бокс отступов (контейнер для control-r сторон t/r/b/l/all);
+     *  layout-r   - расположение (display/flex-direction/wrap/justify-content/align-items);
+     *  size-r     - тогглы 100% (h-100/w-100) по брейкпоинтам;
+     *  gridw      - индивидуальная ширина колонок сетки по устройствам;
+     *  style-set  - наборы стилей (awz_editor_style_set);
+     *  stepper    - устаревший степпер (совместимость); stepper-r - устаревший степпер по
+     *               брейкпоинтам (совместимость, заменён control-r).
+     */
+    protected const SB_WIDGET_KINDS = [
+        'tabs', 'seg', 'seg-r', 'cards-r', 'control-r', 'box-r', 'layout-r', 'size-r', 'gridw', 'style-set', 'stepper', 'stepper-r',
+    ];
+
     /** Шкала отступов (как в Bootstrap 5) */
     protected const SB_SPACE_VAL = ['0' => '0rem', '1' => '.25rem', '2' => '.5rem', '3' => '1rem', '4' => '1.5rem', '5' => '3rem'];
 
@@ -583,6 +605,346 @@ HTML;
         return ' data-prop="'.htmlspecialcharsbx($field).'"';
     }
 
+    /** Типы блока, у которых data-prop является частью отдельных полей (вт.ч. без панели стилей) */
+    protected const PROP_FIELD_TYPE_CODES = ['image', 'video'];
+
+    /**
+     * Есть ли у поля панель стилей (для data-prop): блок с панелью стилей поля
+     * (TITLE/CONTENT/...) или data-prop отдельного поля (IMAGE SRC, VIDEO PLAY_COLOR/...).
+     */
+    public function propHasFieldStyles(string $prop): bool
+    {
+        $prop = trim($prop);
+        if ($prop === '' || $prop === 'default') return false;
+        if (in_array(static::getTypeCode(), self::PROP_FIELD_TYPE_CODES, true)) return true;
+        if ($prop === static::getTypeCode()) return false;
+        return $this->canFieldStyles($prop);
+    }
+
+    /**
+     * Панель «Стили» выбранного data-prop (тот же слайдер, что у поля, со скрытыми
+     * остальными настройками): single - только стили поля/блока, full - все настройки.
+     * Стили блока - тот же виджет sbStylesPanel('', ...), что в форме блока (настройки BP).
+     */
+    public function getPropPanelHtml(string $prop, bool $full = false): string
+    {
+        $prop = trim($prop);
+        if ($prop === '') $prop = 'default';
+        $base = ($prop === 'default' || $prop === static::getTypeCode()) ? '' : $prop;
+        $config = $this->getFormConfig();
+        if (!array_key_exists('BP', $config)) {
+            $config['BP'] = ['NAME' => 'Брейкпоинты блока', 'TYPE' => 'SB'];
+        }
+        ob_start();
+        if ($full) {
+            echo $this->getEditPageHeaderHtml();
+            foreach ($config as $code => $field) {
+                echo $this->getEditFieldHtml((string)$code, (array)$field);
+            }
+            return $this->awzOpenFieldStyles((string)ob_get_clean());
+        }
+        if ($base === '') {
+            $label = 'Оформление блока';
+            $rendered = '';
+            foreach ($config as $code => $field) {
+                if (!in_array((string)$code, ['BP', 'BLOCK_CLASS', 'BG', 'WRAP_CLASS', 'WRAP_BG'], true)) continue;
+                $rendered .= $this->getEditFieldHtml((string)$code, (array)$field);
+            }
+            if ($rendered === '') {
+                $rendered = '<div class="awz-field-wrap"><div class="awz-field">'
+                    .'<div class="awz-field-head"><label>'.htmlspecialcharsbx($label).'</label>'
+                    .'<a href="#" class="awz-field-styles-link">стили</a></div>'
+                    .$this->sbStylesPanel('', $label)
+                    .'</div></div>';
+            }
+            return $this->awzOpenFieldStyles((string)ob_get_clean());
+        }
+        if (isset($config[$base])) {
+            echo $this->getEditFieldHtml($base, (array)$config[$base]);
+            return $this->awzOpenFieldStyles((string)ob_get_clean());
+        }
+        // поля нет в конфиге (напр. отдельное поле блока) - только панель стилей
+        $label = $base;
+        echo '<div class="awz-field-wrap"><div class="awz-field">'
+            .'<div class="awz-field-head"><label>'.htmlspecialcharsbx($label).'</label>'
+            .'<a href="#" class="awz-field-styles-link">стили</a></div>'
+            .$this->sbStylesPanel($base, $label)
+            .'</div></div>';
+        return $this->awzOpenFieldStyles((string)ob_get_clean());
+    }
+
+    /**
+     * Единый контрол «− [Значение ▾] +» со списком значений (виджет panels.js `control-r`,
+     * регистрируется через window.awzSbRegisterControl). Заменяет все степперы ±.
+     *
+     * Эталонный HTML (генерируется этим методом):
+     *   <span class="awz-sb awz-ctl [cls]" data-kind="control-r" data-items='[{"v":"","n":"—"},...]'
+     *         data-empty="—" [data-model="cascade|side|key|plain"] [data-bp="def"] [data-raw="..."]
+     *         [data-key="t"] [data-icon-title="..."] [title="..."]>
+     *     <span class="awz-sb-label">Подпись</span>                       (если передан label)
+     *     <span class="awz-ctl-icon">SVG</span>                          (если передан icon)
+     *     <span class="awz-ctl-st awz-st">
+     *       <button type="button" class="awz-ctl-minus" data-minus>−</button>
+     *       <span class="awz-ctl-cur awz-sb-cur awz-st-val" data-ctl-label>&mdash;</span>
+     *       <button type="button" class="awz-ctl-plus" data-plus>+</button>
+     *     </span>
+     *     <input type="hidden" class="awz-editor-input" data-field="CODE" value="...">
+     *   </span>
+     *
+     * Виджет `control-r` (panels.js): клик по «−»/«+» перебирает элементы списка data-items
+     * (циклически: за последним — пустое значение/первый элемент, ниже первого — пустое);
+     * клик по значению открывает выпадающий список всех значений (выбранное — отмечено).
+     * Подпись текущего значения — в [data-ctl-label] (data-empty - для пустого).
+     *
+     * Режимы записи значения в input[data-field]:
+     *   cascade (по умолчанию) - JSON-стейт по брейкпоинтам {def: v, sm: v, ...} для активного
+     *                            брейкпоинта (таб-виджетов в панели); значение из input читается
+     *                            как скаляр s[bp] (или из data-raw, если input ещё не JSON);
+     *   side                   - JSON-стейт вида {def:{t,r,b,l,all},sm:{...},...} (отступы),
+     *                            ключ стороны из data-key;
+     *   key                    - JSON-стейт вида {def:{h,w},...}, ключ из data-key (размер 100%);
+     *   plain                  - значение строкой (без JSON).
+     * Атрибуты data-raw/data-field (opt raw - текущее значение) делают виджет самодостаточным
+     * (панель быстрых стилей, без input): живое переключение классов до сохранения делает
+     * site-editor.js (applyInlineQuickField). Возвращает пустую строку,
+     * если в $items нет элементов.
+     *
+     * @param string $code  код параметра (data-field input)
+     * @param array  $items элементы списка: ['v' => значение (строка), 'n' => подпись (строка)]
+     * @param array  $opts  label - подпись контрола; icon - HTML иконки; iconTitle/title - подсказки;
+     *                      cls - доп. классы корня; empty - подпись пустого значения (по умолч. '—');
+     *                      model - режим записи (cascade|side|key|plain); bp - брейкпоинт (def по умолч.);
+     *                      key - ключ для model=side|key; raw - текущее значение (данное для data-raw);
+     *                      input - разрешить ввод произвольного значения в выпадающем списке (data-ctl-input);
+     *                      assets - подключать ассеты sbAssets() (по умолч. true)
+     * @return string HTML контрола
+     */
+    protected function sbControlHtml(string $code, array $items, array $opts = []): string
+    {
+        $norm = [];
+        foreach (array_values($items) as $it) {
+            if (is_array($it)) {
+                $norm[] = ['v' => isset($it['v']) ? (string)$it['v'] : '', 'n' => isset($it['n']) ? (string)$it['n'] : ''];
+            } else {
+                $norm[] = ['v' => (string)$it, 'n' => (string)$it];
+            }
+        }
+        if (!$norm) return '';
+        $model = (string)($opts['model'] ?? 'cascade');
+        if (!in_array($model, ['cascade', 'side', 'key', 'plain'], true)) $model = 'cascade';
+        $cls = trim('awz-ctl '.(string)($opts['cls'] ?? ''));
+        $empty = (string)($opts['empty'] ?? '—');
+        $bp = (string)($opts['bp'] ?? 'def');
+        $key = (string)($opts['key'] ?? '');
+        $title = (string)($opts['title'] ?? '');
+        $iconTitle = (string)($opts['iconTitle'] ?? '');
+        $icon = (string)($opts['icon'] ?? '');
+        $label = (string)($opts['label'] ?? '');
+        $raw = (string)($opts['raw'] ?? '');
+        $rawProvided = array_key_exists('raw', $opts);
+        $ctlFor = (string)($opts['ctl_for'] ?? '');
+        $freeInput = !empty($opts['input']);
+        $attrs = ' data-kind="control-r"'
+            .' data-items="'.htmlspecialcharsbx(Json::encode($norm)).'"'
+            .' data-empty="'.htmlspecialcharsbx($empty).'"'
+            .($freeInput ? ' data-ctl-input="1"' : '')
+            .($model !== 'cascade' ? ' data-model="'.htmlspecialcharsbx($model).'"' : '')
+            .($bp !== 'def' ? ' data-bp="'.htmlspecialcharsbx($bp).'"' : '')
+            .($key !== '' ? ' data-key="'.htmlspecialcharsbx($key).'"' : '')
+            .($rawProvided ? ' data-raw="'.htmlspecialcharsbx($raw).'" data-field="'.htmlspecialcharsbx($code).'"' : '')
+            .($ctlFor !== '' ? ' data-ctl-for="'.htmlspecialcharsbx($ctlFor).'"' : '')
+            .($iconTitle !== '' ? ' data-icon-title="'.htmlspecialcharsbx($iconTitle).'"' : '')
+            .($title !== '' ? ' title="'.htmlspecialcharsbx($title).'"' : '');
+        $html = '<span class="awz-sb '.$cls.'"'.$attrs.'>'
+            .($label !== '' ? '<span class="awz-sb-label">'.htmlspecialcharsbx($label).'</span>' : '')
+            .($icon !== '' ? '<span class="awz-ctl-icon"'.($iconTitle !== '' ? ' title="'.htmlspecialcharsbx($iconTitle).'"' : '').'>'.$icon.'</span>' : '')
+            .'<span class="awz-ctl-st awz-st">'
+            .'<button type="button" class="awz-ctl-minus" data-minus aria-label="Уменьшить">&minus;</button>'
+            .'<span class="awz-ctl-cur awz-sb-cur awz-st-val" data-ctl-label>&mdash;</span>'
+            .'<button type="button" class="awz-ctl-plus" data-plus aria-label="Увеличить">+</button>'
+            .'</span>'
+            // raw-виджет (панель быстрых стилей) самодостаточен: input не нужен,
+            // иначе JS инициализирует контрол в «панельном» режиме и клики не применяются
+            .($ctlFor === '' && !$rawProvided ? '<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($code).'" value="'.htmlspecialcharsbx($this->sbStateValue($code)).'">' : '')
+            .'</span>';
+        return !empty($opts['assets']) ? self::sbAssets().$html : $html;
+    }
+
+    /**
+     * HTML быстрых действий для inline-редактирования текста (без слайдера):
+     * в одну строку - размер шрифта, цвет, межстрочный интервал (степперы −/+).
+     * Те же виджеты панели «Стили» (.awz-sb), но компактные. JS переводит текст
+     * поля в input и ставит эту панель над ним.
+     */
+    public function getPropHtmlPanel(string $prop): string
+    {
+        $prop = trim($prop);
+        if ($prop === '' || $prop === 'default' || $prop === static::getTypeCode()) {
+            return '';
+        }
+        $config = $this->getFormConfig();
+        if (!isset($config[$prop])) return '';
+        $pfx = strtoupper($prop);
+        $f = $pfx.'_FONT';
+        $sizes = [];
+        foreach ([8, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 38, 40, 44] as $n) {
+            $sizes[] = ['v' => (string)$n, 'n' => (string)$n];
+        }
+        $lhs = [];
+        foreach (range(100, 200, 5) as $n) {
+            $lhs[] = ['v' => (string)$n, 'n' => $n.'%'];
+        }
+        // компактные контролы «− [значение] +»: значение - список (control-r),
+        // размер и интервал подписаны иконками (title - подсказка)
+        $fontIcon = '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M2 3h12v2.2h-1.5V4.4H8.9v7.7h1.4V13.5H5.7v-1.4h1.5V4.4H3.5v.8H2V3z"/></svg>';
+        $lhIcon = '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6 3h9v1.4H6V3zm0 4.3h9v1.4H6V7.3zM6 11.6h9v1.4H6v-1.4zM2.2 2.2l1.6 1.6L5.4 2.2v1.5L3.8 5.3 2.2 3.7V2.2zm0 11.6 1.6-1.6 1.6 1.6v-1.5L3.8 10.7l-1.6 1.6v1.5zM3.8 5.3v5.4h-.9V5.3h.9z"/></svg>';
+        $ct = function (string $suffix, string $icon, array $items, string $title) use ($f, $pfx): string {
+            $field = $f.'_'.$suffix;
+            return $this->sbControlHtml($field, $items, [
+                'cls' => 'awz-quick-ctl',
+                'empty' => '—',
+                'icon' => $icon,
+                'iconTitle' => $title,
+                'title' => $title,
+                'raw' => $this->sbFieldFontValue($pfx, $suffix),
+                'assets' => false,
+            ]);
+        };
+        $colorVal = $this->sbFieldColor($pfx);
+        $color = '<div class="awz-sb awz-quick-color">'
+            .'<span class="awz-sb-label">Цвет</span>'
+            .'<input type="text" class="awz-editor-input awz-sb-color" data-field="'.htmlspecialcharsbx($pfx.'_COLOR').'" data-cascade="1" data-cascade-state="'.htmlspecialcharsbx($this->sbStateValue($pfx.'_COLOR')).'" data-raw="'.htmlspecialcharsbx($colorVal).'" value="'.htmlspecialcharsbx($colorVal).'" placeholder="#fff">'
+            .'<button type="button" class="awz-color-btn" title="Выбрать цвет" style="background:'.htmlspecialcharsbx($colorVal).'"></button>'
+            .'</div>';
+        // сегмент: выравнивание (иконки-кнопки)
+        $alignBtns = '';
+        foreach (['left' => 'По левому краю', 'center' => 'По центру', 'right' => 'По правому краю', 'justify' => 'По ширине'] as $val => $name) {
+            $alignBtns .= '<button type="button" data-val="'.$val.'" title="'.$name.' (повторный клик — отмена)">'.$this->sbAlignIcon($val).'</button>';
+        }
+        $align = '<div class="awz-sb awz-quick-seg" data-kind="seg-r" data-field="'.htmlspecialcharsbx($pfx.'_ALIGN').'" data-raw="'.htmlspecialcharsbx($this->sbFieldFontValue($pfx, 'ALIGN')).'" title="Выравнивание">'
+            .'<div class="awz-sb-seg">'.$alignBtns.'</div></div>';
+        // списки значений (как в панели «Стили»): жирность, стиль, регистр — контролы control-r
+        $weightItems = [['v' => '', 'n' => '—'], ['v' => 'fw-light', 'n' => 'light'], ['v' => 'fw-normal', 'n' => 'normal'], ['v' => 'fw-medium', 'n' => 'medium'], ['v' => 'fw-semibold', 'n' => 'semibold'], ['v' => 'fw-bold', 'n' => 'bold']];
+        $styleItems = [['v' => '', 'n' => '—'], ['v' => 'normal', 'n' => 'normal'], ['v' => 'italic', 'n' => 'italic'], ['v' => 'oblique', 'n' => 'oblique']];
+        $trItems = [['v' => '', 'n' => '—'], ['v' => 'uppercase', 'n' => 'AA — заглавные'], ['v' => 'lowercase', 'n' => 'aa — строчные'], ['v' => 'capitalize', 'n' => 'Aa — каждое слово'], ['v' => 'none', 'n' => 'none — как в тексте']];
+        $weight = $ct('WEIGHT', '<span class="awz-ctl-b">B</span>', $weightItems, 'Жирность');
+        $style = $ct('STYLE', '<span class="awz-ctl-i">I</span>', $styleItems, 'Стиль');
+        $transform = $ct('TRANSFORM', '<span class="awz-ctl-aa">AA</span>', $trItems, 'Регистр');
+        // тег заголовка (TITLE_TAG) - только у полей TITLE блоков с этой опцией,
+        // наш контрол-список «− [значение ▾] +» (значение скалярное, model=plain)
+        $tagCtl = '';
+        if ($pfx === 'TITLE' && $this->useTitleTag()) {
+            $tagItems = [
+                ['v' => 'h1', 'n' => 'H1'], ['v' => 'h2', 'n' => 'H2'], ['v' => 'h3', 'n' => 'H3'],
+                ['v' => 'h4', 'n' => 'H4'], ['v' => 'p', 'n' => 'P'], ['v' => 'b', 'n' => 'B'],
+            ];
+            $tagCtl = $this->sbControlHtml('TITLE_TAG', $tagItems, [
+                'cls' => 'awz-quick-ctl',
+                'model' => 'plain',
+                'icon' => '<span class="awz-ctl-tag">H</span>',
+                'iconTitle' => 'Тег заголовка',
+                'title' => 'Тег заголовка',
+                'raw' => (string)$this->getParam('TITLE_TAG', 'h2'),
+                'assets' => false,
+            ]);
+        }
+        return '<div class="awz-editor-quick-panel awz-editor-prop-panel" data-quick-prop="'.htmlspecialcharsbx($prop).'">'
+            // тег заголовка - первым: тег (h2 и т.д.) переопределяет стили редактора
+            .$tagCtl
+            .$ct('SIZE', $fontIcon, $sizes, 'Размер шрифта')
+            .$ct('LH', $lhIcon, $lhs, 'Межстрочный интервал')
+            .$color
+            .'<span class="awz-quick-sep" aria-hidden="true"></span>'
+            .$align
+            .$weight
+            .$style
+            .$transform
+            .'<button type="button" class="awz-editor-quick-close" title="Применить"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6.3 12.9 2.2 8.8l1.4-1.4 2.7 2.7 6.1-6.1 1.4 1.4z" fill="#2e9e44"/></svg></button>'
+            .'</div>';
+    }
+
+    /**
+     * Текущее значение шрифтового/цветового параметра поля (каскад по брейкпоинтам,
+     * последнее заданное значение - как в sbFontTokens/sbFieldColor): используется для
+     * data-raw виджетов панели быстрых стилей (живое обновление классов до сохранения).
+     * $suffix - SIZE|LH|WEIGHT|STYLE|TRANSFORM или COLOR.
+     */
+    protected function sbFieldFontValue(string $fieldCode, string $suffix): string
+    {
+        $prefix = $fieldCode !== '' ? $fieldCode.'_' : '';
+        if ($suffix === 'COLOR') {
+            return $this->sbFieldColor($fieldCode);
+        }
+        $state = $this->sbStateArr($suffix === 'ALIGN' ? $prefix.'ALIGN' : $prefix.'FONT_'.$suffix);
+        $value = '';
+        foreach (self::SB_BPS as $bp) {
+            $cur = (string)($state[$bp] ?? '');
+            if ($cur !== '') $value = $cur;
+        }
+        return $value;
+    }
+
+    /** data-prop отдельных полей без одноименного рендер-конфига (стили есть, текста нет) */
+    protected const PROP_STRUCT_CODES = ['ITEM', 'ITEMS', 'ICONS', 'PLAY_COLOR'];
+
+    /**
+     * Есть ли у блока опция «тег заголовка» (TITLE_TAG) — показывается в панели
+     * быстрых стилей поля TITLE. Переопределяется типами блоков с TITLE_TAG.
+     */
+    protected function useTitleTag(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Является ли data-prop составным/служебным (не текстовым в форме и в разметке):
+     * ITEM/ITEMS (повторяющиеся пункты), ICONS, PLAY_COLOR - у них есть панель стилей
+     * поля, но инлайн-редактировать в них нечего (текст пунктов хранится в ITEMS).
+     */
+    public function propIsNonText(string $prop): bool
+    {
+        $prop = strtoupper(trim($prop));
+        return in_array($prop, self::PROP_STRUCT_CODES, true);
+    }
+
+    /**
+     * Конфиг поля data-prop по полной форме блока (getFormConfig):
+     * код поля => описание (NAME/TYPE/...); пусто, если поля в форме нет.
+     */
+    public function getPropFieldConfig(): array
+    {
+        return (array)$this->getFormConfig();
+    }
+
+    /**
+     * Тип инлайн-контрола для data-prop: 'editor' - поле TYPE=HTML (текст открывается
+     * в textarea; простой TEXTAREA без редактора), 'textarea' - простой TEXTAREA
+     * (обычное поле ввода текста, открывается в textarea), 'input' - обычное поле ввода
+     * (STRING/SELECT и прочее). Для неизвестных data-prop - 'input'.
+     */
+    public function getPropFieldControlType(string $prop): string
+    {
+        $prop = trim($prop);
+        if ($prop === '' || $prop === 'default' || $prop === static::getTypeCode()) return 'input';
+        $config = $this->getFormConfig();
+        $type = isset($config[$prop]) ? (string)($config[$prop]['TYPE'] ?? '') : '';
+        if ($type === 'HTML') return 'editor';
+        if ($type === 'TEXTAREA') return 'textarea';
+        return 'input';
+    }
+
+    /**
+     * В панели стилей (окно после клика по data-prop) панель «Стили» должна быть
+     * раскрыта сразу: убираем display:none у .awz-field-styles и ставим active ссылке.
+     */
+    protected function awzOpenFieldStyles(string $html): string
+    {
+        if ($html === '') return $html;
+        $html = str_replace('<div class="awz-field-styles" style="display:none">', '<div class="awz-field-styles" style="display:block">', $html);
+        $html = str_replace('<a href="#" class="awz-field-styles-link">', '<a href="#" class="awz-field-styles-link active">', $html);
+        return $html;
+    }
+
     /** CSS-фон поля из панели «Стили» (<FIELD>_BG) */
     protected function sbFieldBgCss(string $fieldCode): string
     {
@@ -868,16 +1230,8 @@ HTML;
     {
         $assets = self::sbAssets();
         $stepper = function (string $code, string $title, array $items): string {
-            // подпись слева от степпера, в одну строку
-            return '<div class="awz-sb awz-st-row" data-kind="stepper-r" data-items="'.htmlspecialcharsbx(Json::encode(array_values($items))).'">'
-                .'<span class="awz-sb-label">'.htmlspecialcharsbx($title).'</span>'
-                .'<span class="awz-st">'
-                .'<button type="button" data-minus>&minus;</button>'
-                .'<span class="awz-sb-cur">&mdash;</span>'
-                .'<button type="button" data-plus>+</button>'
-                .'</span>'
-                .'<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($code).'" value="'.htmlspecialcharsbx($this->sbStateValue($code)).'">'
-                .'</div>';
+            // единый контрол «− [значение ▾] +» (control-r)
+            return $this->sbControlHtml($code, $items, ['label' => $title, 'empty' => '—', 'assets' => false]);
         };
         return $assets.'<div class="awz-sb-col">'
             .$stepper($radiusCode, 'Радиус', [
@@ -1315,7 +1669,8 @@ HTML;
 
     /**
      * Нормализация состояния выравнивания: если все непустые значения - 'left'
-     * (значение по умолчанию), состояние считается не заданным
+     * (значение по умолчанию), состояние считается не заданным.
+     * Для блоков с иным дефолтом выравнивания (см. alignLeftIsDefault()) 'left' - осмысленное значение.
      */
     protected function sbCleanAlignState(string $code): array
     {
@@ -1323,12 +1678,21 @@ HTML;
         $meaningful = false;
         foreach (self::SB_BPS as $bp) {
             $v = (string)($state[$bp] ?? '');
-            if ($v !== '' && $v !== 'left') $meaningful = true;
+            if ($v !== '' && ($v !== 'left' || !$this->alignLeftIsDefault())) $meaningful = true;
         }
         if (!$meaningful) {
             $state = array_combine(self::SB_BPS, array_fill(0, count(self::SB_BPS), ''));
         }
         return $state;
+    }
+
+    /**
+     * Дефолтное выравнивание блока - по левому краю (left = «не задано»).
+     * Блоки с иным дефолтом (например, баннер - по центру) переопределяют: left там - осмысленное значение.
+     */
+    protected function alignLeftIsDefault(): bool
+    {
+        return true;
     }
 
     /**
@@ -1439,11 +1803,11 @@ HTML;
             case 'fw':
                 return 'awz-edt-f'.($p[1] !== 'def' ? '-'.$p[1] : '').'-'.$p[2];
             case 'fsstyle':
-                // стиль текста: italic/oblique/normal
-                return 'awz-edt-fst'.($p[1] !== 'def' ? '-'.$p[1] : '').'-'.$p[2];
+                // стиль текста: italic/oblique/normal (классы из font.css: awz-edt-fst{bp}-fs-{val})
+                return 'awz-edt-fst'.($p[1] !== 'def' ? '-'.$p[1] : '').'-fs-'.$p[2];
             case 'fst':
-                // регистр: uppercase/lowercase/capitalize
-                return 'awz-edt-ftr'.($p[1] !== 'def' ? '-'.$p[1] : '').'-'.$p[2];
+                // регистр: uppercase/lowercase/capitalize (классы из font.css: awz-edt-ftr{bp}-fs-{val})
+                return 'awz-edt-ftr'.($p[1] !== 'def' ? '-'.$p[1] : '').'-fs-'.$p[2];
         }
         return '';
     }
@@ -1649,10 +2013,8 @@ HTML;
             .'</div>'
             .'<div class="awz-sb-row">'
             .($includeBg ? $this->sbBgWidget($c('BG')) : '')
-            .($includeBg ? $this->sbTextColorWidget($c('COLOR')) : '')
-            .$this->sbAlignWidget($c('ALIGN'))
             .$this->sbBorderStyleWidget($c('BORDER_STYLE'), $c('BORDER_COLOR'))
-            .$this->sbFontWidget($c('FONT'), 'Шрифт')
+            .$this->sbFontWidget($c('FONT'), 'Шрифт', $c('ALIGN'), $c('COLOR'))
             .'</div>'
             .$this->sbLayoutWidget('', $ownerTitle, $c('LAY'))
             .'</div>'
@@ -1664,9 +2026,11 @@ HTML;
      * на дефолт сайта), жирность, стиль (italic и т.д.), декор (underline и т.д.), регистр
      * (uppercase и т.д.). Кнопки +/- по активному брейкпоинту. Классы awz-edt-* (неконфликтные).
      */
-    protected function sbFontWidget(string $code, string $title): string
+    protected function sbFontWidget(string $code, string $title, string $alignCode = '', string $colorCode = ''): string
     {
         $assets = self::sbAssets();
+        $alignCode = $alignCode !== '' ? $alignCode : $code.'_ALIGN';
+        $colorCode = $colorCode !== '' ? $colorCode : $code.'_COLOR';
         $sizes = [];
         foreach ([8, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 38, 40, 44] as $n) {
             $sizes[] = ['v' => (string)$n, 'n' => (string)$n];
@@ -1675,58 +2039,47 @@ HTML;
         foreach (range(100, 200, 5) as $n) {
             $lhs[] = ['v' => (string)$n, 'n' => $n.'%'];
         }
-        $st = function (string $suffix, string $label, array $items, string $emptyLabel = 'по умолч.') use ($code): string {
-            return '<div class="awz-sb awz-st-row" data-kind="stepper-r" data-items="'.htmlspecialcharsbx(Json::encode(array_values($items))).'" data-empty="'.htmlspecialcharsbx($emptyLabel).'">'
-                .'<span class="awz-sb-label">'.htmlspecialcharsbx($label).'</span>'
-                .'<span class="awz-st">'
-                .'<button type="button" data-minus>&minus;</button>'
-                .'<span class="awz-sb-cur">&mdash;</span>'
-                .'<button type="button" data-plus>+</button>'
-                .'</span>'
-                .'<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($code.'_'.$suffix).'" value="'.htmlspecialcharsbx($this->sbStateValue($code.'_'.$suffix)).'">'
-                .'</div>';
+        // одна строка «Шрифт:» + параметры контролами списка «− [значение ▾] +» (иконка, без подписи);
+        // выравнивание и цвет - параметры уровня блока/поля (ALIGN/COLOR)
+        $ctl = function (string $field, array $items, string $icon, string $t) use ($code): string {
+            return $this->sbControlHtml($field, $items, [
+                'icon' => $icon,
+                'iconTitle' => $t,
+                'title' => $t,
+                'empty' => '—',
+                'assets' => false,
+            ]);
         };
-        // кнопки-сегменты (как «Выравнивание»): значение на активном брейкпоинте,
-        // повторный клик по активной кнопке — отмена (пусто = по умолчанию)
-        $seg = function (string $suffix, string $label, array $options) use ($code): string {
-            $btns = '';
-            foreach ($options as $val => $title) {
-                $text = ['medium' => 'M', 'semibold' => 'SB', 'bold' => 'B'][$val] ?? $title;
-                $btns .= '<button type="button" data-val="'.$val.'" title="'.htmlspecialcharsbx($title).' (повторный клик — отмена)"'
-                    .($val === '' ? ' data-empty-btn="1"' : '').'>'.htmlspecialcharsbx($text).'</button>';
-            }
-            return '<div class="awz-sb" data-kind="seg-r">'
-                .'<div class="awz-sb-label">'.htmlspecialcharsbx($label).'</div>'
-                .'<div class="awz-sb-seg">'.$btns.'</div>'
-                .'<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($code.'_'.$suffix).'" value="'.htmlspecialcharsbx($this->sbStateValue($code.'_'.$suffix)).'">'
-                .'</div>';
-        };
-        // блок шрифта: без общей подписи, контролы в две строки; подписи контролов
-        // сверху (заголовок над выбором), фиксированные минимальные ширины - не прыгают
+        $fontIcon = '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M2 3h12v2.2h-1.5V4.4H8.9v7.7h1.4V13.5H5.7v-1.4h1.5V4.4H3.5v.8H2V3z"/></svg>';
+        $lhIcon = '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6 3h9v1.4H6V3zm0 4.3h9v1.4H6V7.3zM6 11.6h9v1.4H6v-1.4zM2.2 2.2l1.6 1.6L5.4 2.2v1.5L3.8 5.3 2.2 3.7V2.2zm0 11.6 1.6-1.6 1.6 1.6v-1.5L3.8 10.7l-1.6 1.6v1.5zM3.8 5.3v5.4h-.9V5.3h.9z"/></svg>';
+        // выравнивание - сегмент иконок (как раньше), остальные - контролы списка
+        $alignBtns = '';
+        foreach (['left' => 'По левому краю', 'center' => 'По центру', 'right' => 'По правому краю', 'justify' => 'По ширине'] as $val => $name) {
+            $alignBtns .= '<button type="button" data-val="'.$val.'" title="'.$name.' (повторный клик — отмена)">'.$this->sbAlignIcon($val).'</button>';
+        }
+        $align = '<div class="awz-sb awz-sb-alignseg" data-kind="seg-r" title="Выравнивание">'
+            .'<div class="awz-sb-seg">'.$alignBtns.'</div>'
+            .'<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($alignCode).'" value="'.htmlspecialcharsbx($this->sbStateValue($alignCode)).'">'
+            .'</div>';
+        // цвет текста - обычное поле ввода + кнопка-образец (пикер BX.ColorPicker, panels.js)
+        $colorVal = $this->sbFieldColor(preg_replace('/_COLOR$/', '', $colorCode));
+        $color = '<div class="awz-sb awz-sb-colorwrap">'
+            .'<input type="text" class="awz-editor-input awz-sb-color" data-field="'.htmlspecialcharsbx($colorCode).'" data-raw="'.htmlspecialcharsbx($colorVal).'" value="'.htmlspecialcharsbx($colorVal).'" placeholder="#fff" title="Цвет текста">'
+            .'<button type="button" class="awz-color-btn" title="Выбрать цвет" style="background:'.htmlspecialcharsbx($colorVal).'"></button>'
+            .'</div>';
+        $weightItems = [['v' => '', 'n' => '—'], ['v' => 'fw-light', 'n' => 'light'], ['v' => 'fw-normal', 'n' => 'normal'], ['v' => 'fw-medium', 'n' => 'medium'], ['v' => 'fw-semibold', 'n' => 'semibold'], ['v' => 'fw-bold', 'n' => 'bold']];
+        $styleItems = [['v' => '', 'n' => '—'], ['v' => 'normal', 'n' => 'normal'], ['v' => 'italic', 'n' => 'italic'], ['v' => 'oblique', 'n' => 'oblique']];
+        $trItems = [['v' => '', 'n' => '—'], ['v' => 'uppercase', 'n' => 'AA — заглавные'], ['v' => 'lowercase', 'n' => 'aa — строчные'], ['v' => 'capitalize', 'n' => 'Aa — каждое слово'], ['v' => 'none', 'n' => 'none — как в тексте']];
         return $assets.'<div class="awz-sb-col awz-sb-fontcol">'
-            .'<div class="awz-sb-row" style="margin:0">'
-            .$st('SIZE', 'Размер шрифта', $sizes)
-            .$st('LH', 'Межстрочный', $lhs)
-            .'</div>'
-            .'<div class="awz-sb-row" style="margin:0">'
-            .$seg('WEIGHT', 'Жирность', [
-                '' => 'по умолч.',
-                'fw-medium' => 'medium',
-                'fw-semibold' => 'semibold',
-                'fw-bold' => 'bold',
-            ])
-            .$seg('STYLE', 'Стиль', [
-                '' => 'по умолч.',
-                'italic' => 'italic',
-                'oblique' => 'oblique',
-                'normal' => 'normal',
-            ])
-            .$seg('TRANSFORM', 'Регистр', [
-                '' => 'по умолч.',
-                'uppercase' => 'AA',
-                'lowercase' => 'aa',
-                'capitalize' => 'Aa',
-            ])
+            .'<div class="awz-sb-row awz-sb-fontrow" style="margin:0">'
+            .'<span class="awz-sb-label awz-sb-fonttitle">'.htmlspecialcharsbx($title).':</span>'
+            .$align
+            .$ctl($code.'_SIZE', $sizes, $fontIcon, 'Размер шрифта')
+            .$ctl($code.'_LH', $lhs, $lhIcon, 'Межстрочный интервал')
+            .$color
+            .$ctl($code.'_WEIGHT', $weightItems, '<span class="awz-ctl-b">B</span>', 'Жирность')
+            .$ctl($code.'_STYLE', $styleItems, '<span class="awz-ctl-i">I</span>', 'Стиль')
+            .$ctl($code.'_TRANSFORM', $trItems, '<span class="awz-ctl-aa">AA</span>', 'Регистр')
             .'</div>'
             .'</div>';
     }
@@ -1737,25 +2090,32 @@ HTML;
     protected function sbSpacingWidget(string $code, string $title, string $prefix): string
     {
         $assets = self::sbAssets();
-        $value = $this->sbStateValue($code);
         $dirs = ['t' => '&uarr;', 'l' => '&larr;', 'r' => '&rarr;', 'b' => '&darr;', 'all' => 'все'];
-        $st = static function (string $side) use ($dirs): string {
-            return '<span class="awz-st" data-side="'.$side.'">'
-                .'<i class="awz-st-dir">'.$dirs[$side].'</i>'
-                .'<button type="button" data-minus>&minus;</button>'
-                .'<span class="awz-st-val">&mdash;</span>'
-                .'<button type="button" data-plus>+</button>'
-                .'</span>';
+        $items = [['v' => '', 'n' => '—'], ['v' => '0', 'n' => '0'], ['v' => '1', 'n' => '1'], ['v' => '2', 'n' => '2'], ['v' => '3', 'n' => '3'], ['v' => '4', 'n' => '4'], ['v' => '5', 'n' => '5']];
+        // единый контрол «− [значение ▾] +» (control-r, model=side) на каждую сторону;
+        // в боксе свой input не выводится: значение пишется в input[data-field] бокса
+        // (data-ctl-for - общий input бокса, панель panels.js находит его по data-ctl-for)
+        $ctl = function (string $side) use ($code, $dirs, $items, $title): string {
+            return $this->sbControlHtml($code, $items, [
+                'cls' => 'awz-ctl-side',
+                'model' => 'side',
+                'key' => $side,
+                'empty' => '—',
+                'icon' => '<i class="awz-st-dir">'.$dirs[$side].'</i>',
+                'title' => $title.': '.($side === 'all' ? 'все стороны' : ['t' => 'сверху', 'l' => 'слева', 'r' => 'справа', 'b' => 'снизу'][$side]),
+                'assets' => false,
+                'ctl_for' => $code,
+            ]);
         };
-        return $assets.'<div class="awz-sb" data-kind="box-r">'
+        return $assets.'<div class="awz-sb awz-ctl-box" data-kind="box-r">'
             .'<div class="awz-sb-label">'.htmlspecialcharsbx($title).'</div>'
             .'<div class="awz-sb-box">'
-            .'<div class="awz-sb-box-top">'.$st('t').'</div>'
-            .'<div class="awz-sb-box-mid">'.$st('l').'<span class="awz-sb-core">'.$prefix.'</span>'.$st('r').'</div>'
-            .'<div class="awz-sb-box-bottom">'.$st('b').'</div>'
-            .'<div class="awz-sb-box-bottom">'.$st('all').'</div>'
+            .'<div class="awz-sb-box-top">'.$ctl('t').'</div>'
+            .'<div class="awz-sb-box-mid">'.$ctl('l').'<span class="awz-sb-core">'.$prefix.'</span>'.$ctl('r').'</div>'
+            .'<div class="awz-sb-box-bottom">'.$ctl('b').'</div>'
+            .'<div class="awz-sb-box-all">'.$ctl('all').'</div>'
             .'</div>'
-            .'<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($code).'" value="'.htmlspecialcharsbx($value).'">'
+            .'<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($code).'" value="'.htmlspecialcharsbx($this->sbStateValue($code)).'">'
             .'</div>';
     }
 
@@ -1770,7 +2130,10 @@ HTML;
         // теги страхуют страницы, где расширение не подключено через CJSCore
         return '<link href="/bitrix/css/awz.editor/constructor.css" type="text/css" rel="stylesheet">'
             .'<script src="/bitrix/js/awz.editor/.default/panels.js"></script>'
-            .'<script src="/bitrix/js/awz.editor/.default/quick-variants.js"></script>';
+            .'<script src="/bitrix/js/awz.editor/.default/quick-variants.js"></script>'
+            // стандартный пикер цвета (BX.ColorPicker) для кнопки-образца у цвета текста
+            .'<script src="/bitrix/js/main/colorpicker/colorpicker.min.js"></script>'
+            .'<link href="/bitrix/js/main/colorpicker/css/colorpicker.css" type="text/css" rel="stylesheet">';
     }
 
     /**
@@ -1953,7 +2316,9 @@ HTML;
             .'</div>';
     }
 
-    /** Бокс отступов: степперы по активному брейкпоинту (глобальные табы) + «все стороны» */
+    /**
+     * Бокс отступов: контролы «− [значение ▾] +» по активному брейкпоинту (глобальные табы) + «все стороны»
+     */
     protected function sbBoxControl(string $code, string $prefix, string $title, string $legacyCode = ''): string
     {
         $legacy = '';
@@ -1966,39 +2331,37 @@ HTML;
         }
         $value = $this->sbStateValue($code, $legacy);
         $dirs = ['t' => '&uarr;', 'l' => '&larr;', 'r' => '&rarr;', 'b' => '&darr;', 'all' => 'все'];
-        $st = static function (string $side) use ($dirs): string {
-            return '<span class="awz-st" data-side="'.$side.'">'
-                .'<i class="awz-st-dir">'.$dirs[$side].'</i>'
-                .'<button type="button" data-minus>&minus;</button>'
-                .'<span class="awz-st-val">&mdash;</span>'
-                .'<button type="button" data-plus>+</button>'
-                .'</span>';
+        $items = [['v' => '', 'n' => '—'], ['v' => '0', 'n' => '0'], ['v' => '1', 'n' => '1'], ['v' => '2', 'n' => '2'], ['v' => '3', 'n' => '3'], ['v' => '4', 'n' => '4'], ['v' => '5', 'n' => '5']];
+        // единый контрол «− [значение ▾] +» (control-r, model=side) на каждую сторону;
+        // hidden-input один на бокс (с legacy-стейтом отступов) - его контролы не дублируют
+        $ctl = function (string $side) use ($code, $dirs, $items, $title): string {
+            return $this->sbControlHtml($code, $items, [
+                'cls' => 'awz-ctl-side',
+                'model' => 'side',
+                'key' => $side,
+                'empty' => '—',
+                'icon' => '<i class="awz-st-dir">'.$dirs[$side].'</i>',
+                'title' => $title.': '.($side === 'all' ? 'все стороны' : ['t' => 'сверху', 'l' => 'слева', 'r' => 'справа', 'b' => 'снизу'][$side]),
+                'assets' => false,
+                'ctl_for' => $code,
+            ]);
         };
-        return '<div class="awz-sb" data-kind="box-r">'
+        return '<div class="awz-sb awz-ctl-box" data-kind="box-r">'
             .'<div class="awz-sb-label">'.htmlspecialcharsbx($title).'</div>'
             .'<div class="awz-sb-box">'
-            .'<div class="awz-sb-box-top">'.$st('t').'</div>'
-            .'<div class="awz-sb-box-mid">'.$st('l').'<span class="awz-sb-core">'.$prefix.'</span>'.$st('r').'</div>'
-            .'<div class="awz-sb-box-bottom">'.$st('b').'</div>'
-            .'<div class="awz-sb-box-bottom">'.$st('all').'</div>'
+            .'<div class="awz-sb-box-top">'.$ctl('t').'</div>'
+            .'<div class="awz-sb-box-mid">'.$ctl('l').'<span class="awz-sb-core">'.$prefix.'</span>'.$ctl('r').'</div>'
+            .'<div class="awz-sb-box-bottom">'.$ctl('b').'</div>'
+            .'<div class="awz-sb-box-all">'.$ctl('all').'</div>'
             .'</div>'
             .'<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($code).'" value="'.htmlspecialcharsbx($value).'">'
             .'</div>';
     }
 
-    /** Степпер со значением на активном брейкпоинте (глобальные табы) */
+    /** Значение контрола со списком на активном брейкпоинте (глобальные табы) */
     protected function sbStepperStateControl(string $code, string $title, array $items): string
     {
-        $value = $this->sbStateValue($code);
-        return '<div class="awz-sb" data-kind="stepper-r" data-items="'.htmlspecialcharsbx(Json::encode(array_values($items))).'">'
-            .'<div class="awz-sb-label">'.htmlspecialcharsbx($title).'</div>'
-            .'<span class="awz-st">'
-            .'<button type="button" data-minus>&minus;</button>'
-            .'<span class="awz-sb-cur">&mdash;</span>'
-            .'<button type="button" data-plus>+</button>'
-            .'</span>'
-            .'<input type="hidden" class="awz-editor-input" data-field="'.htmlspecialcharsbx($code).'" value="'.htmlspecialcharsbx($value).'">'
-            .'</div>';
+        return $this->sbControlHtml($code, $items, ['label' => $title, 'empty' => '—', 'title' => $title]);
     }
 
     /** Иконки схем сетки */
@@ -2299,7 +2662,8 @@ HTML;
             ],
         ];
         // контент визуального редактора хранится в детальном тексте элемента;
-        // в PARAMS JSON не дублируем
+        // в PARAMS JSON не дублируем. Пустая строка (очистка описания) тоже
+        // записывается в DETAIL_TEXT
         if (array_key_exists('CONTENT', $params)) {
             $fields['DETAIL_TEXT'] = (string)$params['CONTENT'];
             $fields['DETAIL_TEXT_TYPE'] = 'html';
@@ -2514,6 +2878,18 @@ HTML;
         if (!$name) {
             $name = static::getTitle();
         }
+        // права нового блока: просмотр явно включен для всех ролей
+        // (глобальные права роли при этом остаются заблокированными для правки),
+        // остальные права не заданы - действуют глобальные настройки роли
+        $access = [];
+        try {
+            $rolesRes = Access\Tables\RoleTable::query()->addSelect('NAME')->exec();
+            foreach ($rolesRes as $role) {
+                $access[(string)$role['NAME']] = ['view' => 'Y', 'edit' => '', 'delete' => '', 'rollback' => ''];
+            }
+        } catch (\Throwable $e) {
+            $access = [];
+        }
         $fields = [
             'IBLOCK_ID' => Iblock::getIblockId(),
             'IBLOCK_SECTION_ID' => $sectionId,
@@ -2524,7 +2900,7 @@ HTML;
                 // в TYPE хранится полное имя класса с неймспейсом
                 'TYPE' => static::class,
                 'PARAMS' => Json::encode([]),
-                'ACCESS' => Json::encode([]),
+                'ACCESS' => Json::encode($access),
             ],
         ];
         if ($parentId > 0) {
@@ -2537,7 +2913,133 @@ HTML;
             // привязка к странице - явной записью свойства, минуя Update-слияние
             \CIBlockElement::SetPropertyValuesEx($id, Iblock::getIblockId(), ['PARENT' => $parentId]);
         }
-        return self::load($id);
+        $item = self::load($id);
+        if ($item) {
+            // предустановленный контент типа (параметры/картинки/текст)
+            $item->applyPreset();
+        }
+        return $item ?: self::load($id);
+    }
+
+    /**
+     * Пресет нового блока (предустановленный контент типа). Переопределяется в типах.
+     * Формат:
+     * - params  => [CODE => value] - параметры по умолчанию; строка 'preset://file.ext'
+     *   заменяется на копию файла ассета типа в индивидуальной папке блока (/upload);
+     * - content => string - детальный текст (DETAIL_TEXT);
+     * - detail_picture => 'file' - фоновое изображение (DETAIL_PICTURE) из ассетов типа;
+     * - props   => [PROP_CODE => ['file1','file2']] - файловые свойства (MORE_PHOTOS и т.п.).
+     * Ассеты типа лежат в lib/items/<группа>/assets/<тип>/ модуля.
+     */
+    public static function getPreset(): array
+    {
+        return [];
+    }
+
+    /** Папка ассетов типа в модуле (заготовки картинок и т.п.) */
+    public static function presetAssetsDir(): string
+    {
+        return str_replace('\\', '/', __DIR__).'/items/'.static::getGroupCode().'/assets/'.static::getTypeCode();
+    }
+
+    /** Индивидуальная папка файлов блока в /upload (у каждого блока своя) */
+    public static function itemFilesDir(int $id): string
+    {
+        return \Bitrix\Main\Application::getDocumentRoot().'/upload/awz.editor/items/'.$id;
+    }
+
+    /** Подмена маркеров 'preset://<file>' на копию ассета в папке блока (URL из /upload) */
+    protected function resolvePresetValue($value): string
+    {
+        if (!is_string($value)) return $value;
+        return (string)preg_replace_callback('~preset://([\w\-\.]+)~i', function ($m) {
+            $file = basename($m[1]);
+            $src = static::presetAssetsDir().'/'.$file;
+            if (!file_exists($src)) return '';
+            $dir = self::itemFilesDir($this->id);
+            if (!is_dir($dir)) @mkdir($dir, 0775, true);
+            $dst = $dir.'/'.$file;
+            if (!file_exists($dst)) @copy($src, $dst);
+            return str_replace('\\', '/', str_replace($_SERVER['DOCUMENT_ROOT'], '', $dst));
+        }, $value);
+    }
+
+    /**
+     * Применение пресета к только что созданному блоку: параметры по умолчанию
+     * (с копированием картинок-заготовок в папку блока), фон (DETAIL_PICTURE),
+     * файловые свойства и контент.
+     */
+    public function applyPreset(): void
+    {
+        $preset = static::getPreset();
+        if (!is_array($preset) || $preset === []) return;
+
+        // параметры по умолчанию
+        $params = is_array($preset['params'] ?? null) ? $preset['params'] : [];
+        if ($params !== []) {
+            $resolved = [];
+            foreach ($params as $code => $value) {
+                if (is_string($value)) $value = $this->resolvePresetValue($value);
+                if (is_string($value) && $value === '') continue;
+                $resolved[(string)$code] = $value;
+            }
+            if ($resolved !== []) {
+                $merged = $this->getParams();
+                foreach ($resolved as $code => $value) $merged[$code] = $value;
+                $this->setParams($merged);
+                $this->save();
+            }
+        }
+
+        // фоновое изображение (DETAIL_PICTURE) из ассетов типа
+        $bg = (string)($preset['detail_picture'] ?? '');
+        if ($bg !== '') {
+            $src = static::presetAssetsDir().'/'.basename($bg);
+            if (file_exists($src)) {
+                $file = \CFile::MakeFileArray($src);
+                if ($file) {
+                    $file['MODULE_ID'] = 'awz.editor';
+                    $el = new \CIBlockElement();
+                    if ($el->Update($this->id, ['DETAIL_PICTURE' => $file], false, false, true)) {
+                        if ($this->raw) $this->raw['DETAIL_PICTURE'] = 1;
+                    }
+                }
+            }
+        }
+
+        // файловые свойства пресета (например MORE_PHOTOS у «Преимуществ»):
+        // формат записи множественного F-свойства - ключи n0/n1 (см. Advantages::saveFiles)
+        $props = is_array($preset['props'] ?? null) ? $preset['props'] : [];
+        if ($props !== []) {
+            $iblockId = Iblock::getIblockId();
+            foreach ($props as $code => $files) {
+                if (!is_array($files)) $files = [$files];
+                $values = [];
+                $i = 0;
+                foreach ($files as $f) {
+                    $src = static::presetAssetsDir().'/'.basename((string)$f);
+                    if (!file_exists($src)) continue;
+                    $file = \CFile::MakeFileArray($src);
+                    if (!$file) continue;
+                    $file['MODULE_ID'] = 'awz.editor';
+                    $values['n'.($i++)] = ['VALUE' => $file];
+                }
+                if ($values !== []) {
+                    \CIBlockElement::SetPropertyValuesEx($this->id, $iblockId, [$code => $values]);
+                }
+            }
+            // файловые свойства влияют на чтение параметров (ITEMS у «Преимуществ») - перечитка
+            self::clearCache($this->id);
+            $fresh = self::load($this->id);
+            if ($fresh) {
+                $this->raw = $fresh->raw;
+                $this->params = $fresh->params;
+            }
+        }
+
+        // контент по умолчанию (детальный текст)
+        $content = (string)($preset['content'] ?? '');
+        if ($content !== '') $this->setContent($content);
     }
 
     /**
@@ -2548,6 +3050,69 @@ HTML;
      * @param array $params параметры формы
      */
     public function saveFiles(array $files, array $post, array $params): void {}
+
+    /**
+     * Объект блока из снимка версии (параметры/контент/права/привязка) БЕЗ проверки прав:
+     * для предпросмотра отката и рендера версии (страница, блоки которой не проходят
+     * canView/canEdit или уже удалены). Исходный элемент, если существует, нужен только
+     * для файловых полей (фон, иконки); все данные блока берутся из снимка.
+     * @param array $data снимок VER_DATA ({type, params, content, access, parent, name})
+     * @param int $itemId исходный id блока (для data-атрибутов и файловых полей; 0 - удалён)
+     * @param string $class FQN класса блока
+     */
+    public static function buildFromData(array $data, int $itemId, string $class): ?static
+    {
+        if ($class === '' || !class_exists($class) || !is_subclass_of($class, self::class)) {
+            return null;
+        }
+        $item = null;
+        if ($itemId > 0) {
+            // исходный элемент - только как носитель файлов (DETAIL_PICTURE/свойства);
+            // load() не проверяет права (CHECK_PERMISSIONS=N)
+            try {
+                $item = $class::load($itemId);
+            } catch (\Throwable $e) {
+                $item = null;
+            }
+        }
+        $params = [];
+        $paramsRaw = (string)($data['params'] ?? '');
+        if ($paramsRaw !== '') {
+            try {
+                $decoded = Json::decode($paramsRaw);
+                if (is_array($decoded)) $params = $decoded;
+            } catch (\Throwable $e) {}
+        }
+        $access = [];
+        $accessRaw = (string)($data['access'] ?? '');
+        if ($accessRaw !== '') {
+            try {
+                $decoded = Json::decode($accessRaw);
+                if (is_array($decoded)) $access = $decoded;
+            } catch (\Throwable $e) {}
+        }
+        $content = (string)($data['content'] ?? '');
+        if (!$item) {
+            try {
+                $item = new $class($itemId, (string)($data['name'] ?? ''), $params, $access);
+            } catch (\Throwable $e) {
+                return null;
+            }
+            $item->parentId = (int)($data['parent'] ?? 0);
+            // без строки элемента: getRaw() отдаёт контент снимка (для getViewHtml),
+            // файловые поля пустые (вывод без картинок удалённого блока)
+            $item->raw = ['DETAIL_TEXT' => $content, 'DETAIL_TEXT_TYPE' => 'html'];
+            return $item;
+        }
+        $item->setName((string)($data['name'] ?? ''));
+        $item->setParams($params);
+        $item->setAccess($access);
+        $item->parentId = (int)($data['parent'] ?? 0);
+        // контент (DETAIL_TEXT) - из снимка, без перезаписи в БД; файлы/прочие поля остаются элемента
+        $item->raw['DETAIL_TEXT'] = $content;
+        $item->raw['DETAIL_TEXT_TYPE'] = 'html';
+        return $item;
+    }
 
     public static function buildByRow(array $row): ?static
     {

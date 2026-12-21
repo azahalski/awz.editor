@@ -54,6 +54,16 @@ HTML;
         return '<svg viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="118" height="68" rx="6" fill="#1b2735"/><rect x="8" y="8" width="60" height="7" rx="3" fill="#fff" opacity=".85"/><circle cx="25" cy="35" r="8" fill="#ffd500"/><rect x="10" y="50" width="30" height="4" rx="2" fill="#fff" opacity=".7"/><circle cx="60" cy="35" r="8" fill="#ffd500"/><rect x="45" y="50" width="30" height="4" rx="2" fill="#fff" opacity=".7"/><circle cx="95" cy="35" r="8" fill="#ffd500"/><rect x="80" y="50" width="30" height="4" rx="2" fill="#fff" opacity=".7"/></svg>';
     }
 
+    /** Пресет: заголовок/акцент и картинки-заготовки (фон + иконки пунктов) */
+    public static function getPreset(): array
+    {
+        return [
+            'params' => ['TITLE' => 'Преимущества', 'ACCENT' => '#ffd500', 'COLS' => '3'],
+            'detail_picture' => 'bg.svg',
+            'props' => ['MORE_PHOTOS' => ['icon-1.svg', 'icon-2.svg', 'icon-3.svg']],
+        ];
+    }
+
     public static function getSettingsConfig(): array
     {
         return [

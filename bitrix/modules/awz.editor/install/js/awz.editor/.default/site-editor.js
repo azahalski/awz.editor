@@ -24,7 +24,11 @@ function getPageId(){
     return el ? (parseInt(el.getAttribute('data-page-id'), 10) || 0) : 0;
 }
 
-function getPageBlocks(){
+    function getPageRoot(){
+        return document.querySelector('.awz-editor-page') || document;
+    }
+
+    function getPageBlocks(){
     var page = document.querySelector('.awz-editor-page');
     var root = page || document;
     return Array.prototype.map.call(
@@ -48,7 +52,8 @@ function pageIcon(name){
     var icons = {
         add: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 2a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 8 2z"/></svg>',
         versions: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 6.35 7.86.75.75 0 0 0-1.47-.3A5 5 0 1 1 8 3a4.98 4.98 0 0 1 3.4 1.35l-.9.9a.5.5 0 0 0 .35.85h2.4a.5.5 0 0 0 .5-.5V3.2a.5.5 0 0 0-.85-.35l-.72.72A6.48 6.48 0 0 0 8 1.5z"/><path d="M8.75 4.5a.75.75 0 0 0-1.5 0v3.5c0 .2.08.39.22.53l2 2a.75.75 0 0 0 1.06-1.06L8.75 7.69V4.5z"/></svg>',
-        rights: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 2.5 3.7v3.8c0 3.1 2.1 5.6 5.5 7 3.4-1.4 5.5-3.9 5.5-7V3.7L8 1.5zm0 1.6 4 1.6v2.8c0 2.4-1.5 4.4-4 5.6-2.5-1.2-4-3.2-4-5.6V4.7l4-1.6z"/><path d="M7.2 9.9 5.4 8.1l1.1-1.1.7.7 2.3-2.3 1.1 1.1-3.4 3.4z"/></svg>'
+        rights: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 2.5 3.7v3.8c0 3.1 2.1 5.6 5.5 7 3.4-1.4 5.5-3.9 5.5-7V3.7L8 1.5zm0 1.6 4 1.6v2.8c0 2.4-1.5 4.4-4 5.6-2.5-1.2-4-3.2-4-5.6V4.7l4-1.6z"/><path d="M7.2 9.9 5.4 8.1l1.1-1.1.7.7 2.3-2.3 1.1 1.1-3.4 3.4z"/></svg>',
+        view: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 3C4.5 3 1.7 5.1.5 8c1.2 2.9 4 5 7.5 5s6.3-2.1 7.5-5C14.3 5.1 11.5 3 8 3zm0 8.2A3.2 3.2 0 1 1 8 4.8a3.2 3.2 0 0 1 0 6.4zm0-5.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>'
     };
     return icons[name] || '';
 }
@@ -79,6 +84,31 @@ function setUrlWidth(w){
         }
         window.history.replaceState(null, '', url.toString());
     } catch (e) {}
+}
+
+// режим просмотра страницы (?awzEdtView=1): сервер выводит страницу как для посетителя
+var VIEW_MODE_PARAM = 'awzEdtView';
+
+function isViewMode(){
+    return /[?&]awzEdtView=(1|Y|y)(?:&|$)/.test(window.location.search);
+}
+
+// адрес страницы в нужном режиме: текущий URL +/ - параметр (awzEdtFrame в нём не сохраняется)
+function buildModeUrl(param, on){
+    try {
+        var url = new URL(window.location.href);
+        url.searchParams.delete(EDITOR_WIDTH_PARAM);
+        url.searchParams.delete('awzEdtFrame');
+        url.searchParams.delete('awzEdtRollback');
+        url.searchParams.delete(VIEW_MODE_PARAM);
+        if (on) {
+            url.searchParams.set(param, on === true ? '1' : String(on));
+        }
+        url.hash = '';
+        return url.toString();
+    } catch (e) {
+        return window.location.pathname + (on ? '?' + param + '=' + encodeURIComponent(on === true ? '1' : String(on)) : '');
+    }
 }
 
 function isAdminPage(){
@@ -134,6 +164,7 @@ function applyDeviceFrame(w){
         src = new URL(window.location.href);
     } catch (e) { return; }
     src.searchParams.delete(EDITOR_WIDTH_PARAM);
+    src.searchParams.delete('awzEdtRollback');
     src.searchParams.set('awzEdtFrame', '1');
     var overlay = document.createElement('div');
     overlay.id = 'awz-editor-device-overlay';
@@ -329,6 +360,964 @@ function moveBlock(node, direction){
 }
 
 document.addEventListener('DOMContentLoaded', function(){
+    /**
+     * Режим просмотра страницы: перезагрузка страницы с GET-параметром awzEdtView=1
+     * (сервер выводит страницу как для посетителя - без контролов, панели и редактирования);
+     * снять режим можно кнопкой «Редактировать страницу» на странице (убирает параметр).
+     */
+    function toggleViewMode(btn){
+        window.location.href = buildModeUrl(VIEW_MODE_PARAM, true);
+    }
+
+    /**
+     * Клик по data-prop в блоке в два шага:
+     * 1) первый клик - "режим стилей": исходный элемент оборачивается в контейнер,
+     *    над ним показывается панель быстрого редактирования стилей (шрифт, интервал,
+     *    цвет) и кнопка «Все стили», сам текст НЕ заменяется на input;
+     * 2) второй клик по тому же элементу - панель стилей скрывается, текст
+     *    заменяется на input/textarea, значение берётся из настроек блока (propQuick.value),
+     *    а не из разметки страницы (HTML-текст из разметки искажается).
+     * Служебные контролы редактора и элементы слайдера не перехватываются.
+     * Клик вне области стилей закрывает панель без сохранения.
+     */
+    document.addEventListener('click', function(e){
+        if (!window.awzEditorCfg || !window.awzEditorCfg.elementId) return;
+        var target = e.target;
+        if (!target || !target.closest) return;
+        // клик внутри активного inline-редактора (по самому контролу или панели стилей) -
+        // обычное редактирование/работа с панелью; клик по скрытому исходному
+        // элементу внутри контейнера (el/ph/root) тоже относится к редактору
+        if (inlineEdit && inlineEdit.root && inlineEdit.root.contains(target)) {
+            if (target.closest('.awz-editor-inline-input, .awz-editor-quick-panel, .awz-editor-quick-outer, .awz-editor-quick-close, .awz-editor-style-btn, .popup-window, .main-color-picker-container')) return;
+        }
+        // клик по панели стилей/кнопкам - обрабатывается её собственными делегатами
+        if (target.closest('.awz-editor-quick-panel, .awz-editor-quick-outer, .awz-editor-quick-close, .awz-editor-style-btn')) return;
+        if (target.closest('.popup-window, .main-color-picker-container')) return;
+        if (target.closest('.awz-editor-site-controls, .awz-editor-page-toolbar, .awz-editor-modal-overlay, .awz-editor-device-overlay, [data-awz-slider], .awz-slider-body, .awz-editor-prop-panel, .awz-field-wrap, .awz-sb')) return;
+        var inInlineRoot = !!(inlineEdit && inlineEdit.root && inlineEdit.root.contains(target));
+        // клик вне области inline-редактора - закрыть (с сохранением)
+        if (inlineEdit && !inInlineRoot) {
+            closeInlineEdit(true);
+        }
+        // собственный текст внутри контейнера стилей ищется по исходному элементу
+        var t = target.closest('[data-prop]');
+        if (!t) return;
+        var block = t.closest('.awz-editor-block[data-block-id]');
+        if (!block) return;
+        if (block.getAttribute('data-editable') !== 'Y') return;
+        if (target.closest('[data-act]')) return;
+        // Другие незакрытые inline-контейнеры восстанавливают исходный элемент (без itemPatch).
+        var page = getPageRoot();
+        page.querySelectorAll('.awz-editor-inline-wrap[data-inline-wrap="1"]').forEach(function(w){
+            var ws = w.__awzInlineSt;
+            if (ws) restoreInlineElement(ws);
+        });
+        var prop = t.getAttribute('data-prop') || 'default';
+        var id = parseInt(block.getAttribute('data-block-id'), 10) || 0;
+        if (!id) return;
+        var blockType = String(block.getAttribute('data-block-type') || '').toLowerCase();
+        var isBlockProp = prop === 'default' || prop === blockType;
+        if (isBlockProp) {
+            // data-prop="default" на корне блока или его обёртке (awz-editor-text) -
+            // оформление всего блока; на вложенном поле оформление поля не блокируем
+            if (t === block || (target.closest('.awz-editor-text') && t.closest('.awz-editor-text') === t)) {
+                e.preventDefault();
+                e.stopPropagation();
+                openPropPanelSlider(id, 'default', false);
+                return;
+            }
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        var existing = inlineEdit;
+        if (existing) {
+            // режим стилей уже открыт для этого же элемента (id+prop): второй клик
+            // по тексту переводит в редактирование (панель стилей скрывается)
+            if (existing.control === 'none' && existing.id === id && existing.prop === prop) {
+                startInlineTextEdit(id, prop, t, block);
+                return;
+            }
+            if (existing.el === t && existing.control !== 'none') return;
+            closeInlineEdit(true);
+        }
+        // клик по вложенным элементам уже открытого контейнера стилей - не открываем заново
+        if (inInlineRoot) return;
+        openInlineStyleBar(id, prop, t, block);
+    }, true);
+
+    /**
+     * Esc в режиме панели быстрых стилей (control='none') - отменить: закрыть
+     * панель и вернуть исходные классы/стиль (resetQuickState). В режиме
+     * редактирования текста Esc обрабатывается в bindInlineControl.
+     */
+    document.addEventListener('keydown', function(e){
+        if (!e || e.key !== 'Escape' || !inlineEdit) return;
+        if (inlineEdit.control !== 'none' || inlineEdit.editing) return;
+        e.preventDefault();
+        closeInlineEdit(false);
+    });
+
+    /**
+     * Inline-редактор поля блока (две стадии):
+     *  control='none' - режим стилей: элемент остаётся текстом, над ним панель стилей
+     *                    (первый клик); значение и тип контрола запрашивает propQuick;
+     *  control='input'/'textarea' - редактирование текста (второй клик): значение
+     *                    берётся из реального значения поля (propQuick.value), а не
+     *                    из textContent страницы; для HTML-полей value - HTML-разметка
+     *                    (TEXTAREA-поля - обычный текст).
+     * Изменения текста применяются по Enter (в textarea - Ctrl/Cmd+Enter), Esc - отменить,
+     * клик вне области - сохранить и выйти.
+     */
+    var inlineEdit = null;
+
+    function restoreInlineElement(st){
+        if (!st || !st.el) return;
+        // исходный элемент переносится обратно из контейнера на его место.
+        // Важно: после ph.appendChild(el) переносить root нельзя (root.remove()
+        // удалил бы элемент вместе с root) - вынимаем el и ставим перед root,
+        // затем убираем пустой root. el остаётся дочерним узлом root (в ph), а
+        // root - на месте исходного элемента (insertBefore(root, el)).
+        if (st.root && st.root.parentNode) {
+            if (st.el.parentNode !== st.root.parentNode) {
+                st.root.parentNode.insertBefore(st.el, st.root);
+            }
+            st.root.parentNode.removeChild(st.root);
+        }
+        st.el.style.display = '';
+    }
+
+    /**
+     * Закрытие inline-редактора поля. save=true - сохранить изменения (itemPatch),
+     * save=false - отменить. Для панели быстрых стилей (первый клик) накопленные
+     * параметры панели уходят одним itemPatch; при отмене обёртке поля и панели
+     * возвращаются исходные классы/стиль/значения блока.
+     */
+    function closeInlineEdit(save){
+        if (!inlineEdit) return;
+        var st = inlineEdit;
+        inlineEdit = null;
+        if (st.root) {
+            st.root.classList.remove('awz-editor-inline-wrap-styles');
+            st.root.__awzInlineSt = null;
+        }
+        // панель быстрых стилей: до удаления панели снимаем значения (сброс при отмене)
+        var quickParams = {};
+        if (st.panel) {
+            if (st.quickRaw && Object.keys(st.quickRaw).length) {
+                if (save) {
+                    quickParams = quickPatchParams(st);
+                } else {
+                    resetQuickState(st);
+                }
+            }
+            if (st.panel.parentNode) st.panel.parentNode.removeChild(st.panel);
+        }
+        st.panel = null;
+        st.quickRaw = {};
+        st.control = 'none';
+        restoreInlineElement(st);
+        if (Object.keys(quickParams).length && st.id && st.prop) {
+            api('itemPatch', {id: st.id, params: quickParams}).then(function(res){
+                var d = res && res.data ? res.data : (res || {});
+                if (d && d.viewHtml) {
+                    var old = document.querySelector('.awz-editor-block[data-block-id="' + parseInt(st.id, 10) + '"]');
+                    if (old) {
+                        old.insertAdjacentHTML('afterend', d.viewHtml);
+                        var nb = old.nextElementSibling;
+                        old.parentNode.removeChild(old);
+                        initBlockControls(nb);
+                    }
+                }
+            }).catch(function(){});
+        }
+        // редактирование текста: сохраняем только при save=true
+        if (st.editing && save && st.changed && st.id && st.prop) {
+            // content/textType уходят верхним уровнем запроса (itemPatchAction:
+            // string $content, string $textType), остальные поля - params[PROP];
+            //BX.ajax.runAction сериализует data как есть - вложенный объект дал бы
+            // params[content], который упал бы в PARAMS блока, а не в DETAIL_TEXT
+            var apiData = {id: st.id};
+            var params = null;
+            var isContent = false;
+            // контент блока хранится в DETAIL_TEXT: сохраняем через content/textType,
+            // если поле CONTENT есть в конфиге блока (TYPE=HTML или TEXTAREA) -
+            // независимо от режима textarea ('editor' - TYPE=HTML, 'textarea' - TYPE=TEXTAREA):
+            // params[CONTENT] положил бы текст в PARAMS, а не в DETAIL_TEXT
+            var cfg = st.config || {};
+            // isContent - только для самого поля CONTENT: у блока textblock поле
+            // CONTENT (DETAIL_TEXT) есть в конфиге всегда, поэтому проверка только
+            // по наличию CONTENT в конфиге отправляла бы TITLE в DETAIL_TEXT
+            if (st.prop === 'CONTENT' && Object.prototype.hasOwnProperty.call(cfg, 'CONTENT')) {
+                var ct = String((cfg.CONTENT && cfg.CONTENT.TYPE) || '').toUpperCase();
+                if (ct === 'TEXTAREA' || ct === 'HTML') isContent = true;
+            }
+            if (isContent) {
+                apiData.content = st.value;
+                // тип контента передаём отдельным параметром (а не в params - не попадёт в PARAMS блока)
+                apiData.textType = (st.mode === 'editor' && htmlString(st.value)) ? 'html' : 'text';
+            } else if (Object.prototype.hasOwnProperty.call(st.config || {}, st.prop)) {
+                // остальные поля (TITLE/SUBTITLE/BUTTON_TEXT/...): обычный параметр PARAMS как есть
+                params = {};
+                params[st.prop] = st.value;
+                apiData.params = params;
+            } else {
+                // неизвестный prop: не отправляем - иначе в PARAMS попадёт мусорный ключ
+                st.editing = false;
+                st.changed = false;
+                return;
+            }
+            api('itemPatch', apiData).then(function(res){
+                // заменяем блок на обновлённый viewHtml, чтобы текст остался на странице
+                var d = res && res.data ? res.data : (res || {});
+                if (d && d.viewHtml) {
+                    var old = document.querySelector('.awz-editor-block[data-block-id="' + parseInt(st.id, 10) + '"]');
+                    if (old) {
+                        old.insertAdjacentHTML('afterend', d.viewHtml);
+                        var nb = old.nextElementSibling;
+                        old.parentNode.removeChild(old);
+                        initBlockControls(nb);
+                    }
+                }
+            }).catch(function(){});
+        }
+        st.editing = false;
+    }
+
+    /**
+     * Первый клик по data-prop: режим быстрых стилей. Исходный элемент не заменяется,
+     * а оборачивается в контейнер (placeholder + панель); над панелью - кнопка
+     * «Все стили» (слайдер стилей поля) и крестик.
+     */
+    function openInlineStyleBar(id, prop, el, block){
+        if (inlineEdit) closeInlineEdit(true);
+        var isText = el.matches && !el.matches('img, input, video, iframe, svg, button, a');
+        if (!isText) return;
+        var root = document.createElement('span');
+        root.className = 'awz-editor-inline-wrap awz-editor-inline-wrap-styles';
+        root.setAttribute('data-inline-wrap', '1');
+        var ph = document.createElement('span');
+        ph.className = 'awz-editor-inline-ph';
+        // исходный элемент остаётся текстом внутри контейнера (без выхода из потока).
+        // root ставим на место el (перед ним), затем вставляем el внутрь - порядок
+        // соседей в DOM сохраняется
+        el.parentNode.insertBefore(root, el);
+        ph.appendChild(el);
+        root.appendChild(ph);
+        var st = {
+            id: id, prop: prop, el: el, block: block, root: root,
+            value: '', changed: false, placeholder: ph, input: null, panel: null,
+            control: 'none', composing: false, rawText: false, editing: false,
+            useContentField: false, quickControl: '', quickResolved: false,
+            quickValue: '', quickHtmlMode: false, quickPromise: null,
+            editable: false, config: null, quickNonText: false, quickIsBlock: false,
+            quickRaw: {}, quickSaved: {}, quickBaseCls: ''
+        };
+        root.__awzInlineSt = st;
+        inlineEdit = st;
+        // реальное значение поля (из настроек блока), тип контрола (input/textarea/editor)
+        // и режим HTML приходят с сервера (propQuick): текст берётся НЕ из разметки
+        // страницы, иначе HTML-поля искажаются (теги/сущности/форматирование)
+        st.quickPromise = api('propQuick', {id: id, prop: prop}).then(function(res){
+            if (inlineEdit !== st) return;
+            var d = res && res.data ? res.data : (res || {});
+            st.quickResolved = true;
+            st.editable = !!(d && d.editable === true);
+            st.config = (d && d.config && typeof d.config === 'object') ? d.config : {};
+            st.quickNonText = !!(d && d.non_text === true);
+            st.quickIsBlock = !!(d && d.is_block === true);
+            st.quickControl = (d && d.control) ? d.control : 'input';
+            st.quickValue = (d && d.value != null) ? String(d.value) : '';
+            st.quickHtmlMode = !!(d && d.html_mode === 'Y');
+            // spread: для data-prop, который не является полем формы блока (оформление
+            // блока, обёртки блоков), control=default - сразу слайдер стилей блока
+            // (propPanel full=Y), а не панель/редактирование текста
+            if (st.quickControl === 'default' || st.quickIsBlock) {
+                closeInlineEdit(false);
+                openPropPanelSlider(id, 'default', true);
+                return;
+            }
+            // поле есть в конфиге блока, но не текстовое (ITEM/ITEMS/ICONS/PLAY_COLOR):
+            // инлайн-редактирование текста не открывается - у составного поля нет
+            // единого текста (текст пунктов редактируется в карточке блока) и нет
+            // панели быстрых стилей; элемент остаётся текстом (без замены на input)
+            if (st.quickNonText) return;
+            if (st.control === 'none' && !st.editing && st.editable) {
+                var html = (d && d.html) ? String(d.html) : '';
+                // у поля нет панели быстрых стилей (например TYPE=SELECT) - не открываем пустую панель
+                if (!/<(input|select|textarea|button|div|span)\b/i.test(html)) {
+                    closeInlineEdit(false);
+                    return;
+                }
+                var panel = document.createElement('div');
+                panel.className = 'awz-editor-quick-panel awz-editor-quick-outer';
+                panel.innerHTML = html;
+                // «Все стили» — перед иконкой сохранения (зелёная галочка)
+                var qc = panel.querySelector('.awz-editor-quick-close');
+                var asBtn = document.createElement('button');
+                asBtn.type = 'button';
+                asBtn.className = 'awz-editor-style-btn';
+                asBtn.setAttribute('data-act', 'allstyles');
+                asBtn.title = 'Все стили поля';
+                asBtn.textContent = 'Все стили';
+                if (qc && qc.parentNode) qc.parentNode.insertBefore(asBtn, qc);
+                else panel.appendChild(asBtn);
+                root.insertBefore(panel, ph);
+                st.panel = panel;
+                prepareInlineQuickState(panel, st);
+                bindInlineQuickPanel(panel, st);
+                // панель от левого края блока (а не от текста): пересчёт после
+                // рендера виджетов (rAF), чтобы ширина панели была финальной
+                positionQuickPanel(panel, block);
+            }
+        }).catch(function(){});
+    }
+
+    /**
+     * Позиционирование панели быстрых стилей от левого края блока: смещает
+     * abs-панель относительно inline-wrap, с защитой от выхода за левый/правый
+     * край экрана. Вызывается сразу и повторно в rAF (после рендера виджетов).
+     */
+    function positionQuickPanel(panel, block){
+        if (!panel || !panel.parentNode) return;
+        try {
+            var blockEl = (block && block.closest && block.closest('.awz-editor-block')) || panel.parentNode;
+            // дельта-подход: сдвигаем панель от её фактического render-положения
+            // (контейнер abs-панели - inline-wrap display:inline, у которого
+            // getBoundingClientRect не совпадает с реальным контейнером Chrome)
+            var recalc = function(){
+                if (!panel.parentNode) return;
+                var pr = panel.getBoundingClientRect();
+                var br = blockEl.getBoundingClientRect();
+                if (!panel.style.left) panel.style.left = '0px';
+                var cur = parseFloat(panel.style.left) || 0;
+                var left = cur + (br.left - pr.left);
+                var pw = panel.offsetWidth || 0;
+                if (pw) {
+                    if (br.left < 8) left += 8 - br.left;
+                    else if (br.left + pw > window.innerWidth - 8) left -= (br.left + pw) - (window.innerWidth - 8);
+                }
+                panel.style.left = Math.round(left) + 'px';
+                // вертикаль: панель НАД блоком (нижний край у верхней границы
+                // блока); CSS даёт bottom:100% от inline-wrap - сбрасываем и
+                // ставим явный top относительно блока; если сверху меньше
+                // 8px - панель под блок
+                panel.style.bottom = 'auto';
+                if (!panel.style.top) panel.style.top = '0px';
+                var curT = parseFloat(panel.style.top) || 0;
+                var ph = panel.offsetHeight || 0;
+                var top = curT + ((br.top - ph - 4) - pr.top);
+                if (br.top - ph - 4 < 8) top = curT + ((br.bottom + 4) - pr.top);
+                panel.style.top = Math.round(top) + 'px';
+            };
+            recalc();
+            requestAnimationFrame(function(){
+                if (panel.parentNode) recalc();
+            });
+        } catch(e){}
+    }
+
+    /**
+     * Второй клик по элементу в режиме стилей: панель стилей скрывается, поле
+     * переводится в редактирование (input, для editor/textarea - textarea).
+     * Значение берётся из реального значения поля (propQuick.value), а не из
+     * textContent на странице. Для HTML-полей (control=editor или
+     * DETAIL_TEXT_TYPE=html) в textarea показывается HTML-разметка из значения,
+     * при правке - сохранение через params[PROP] (редактор), а не content.
+     */
+    function startInlineTextEdit(id, prop, el, block){
+        var prev = inlineEdit;
+        var isSame = !!(prev && prev.el === el && prev.prop === prop && prev.id === id && prev.control === 'none');
+        if (prev && !isSame) {
+            closeInlineEdit(true);
+            prev = null;
+        } else if (isSame) {
+            // панель стилей скрывается: из DOM удаляется сразу, ответ propQuick
+            // (если ещё не пришёл) панель не покажет - st.editing=true
+            if (prev.panel && prev.panel.parentNode) prev.panel.parentNode.removeChild(prev.panel);
+            prev.panel = null;
+        }
+        openTextEdit(id, prop, el, block);
+    }
+
+    /**
+     * Редактирование текста поля на месте: input -> (по типу поля) textarea.
+     * $5 (pre) - уже известные значение/тип (переоткрытие после itemPatch).
+     * Значение и тип контрола при изменении режима перезапрашиваются с сервера
+     * (propQuick) - значение берётся из настроек блока, а не из разметки страницы.
+     */
+    function openTextEdit(id, prop, el, block, pre){
+        var isText = el.matches && !el.matches('img, input, video, iframe, svg, button, a');
+        if (!isText) return;
+        var prev = inlineEdit;
+        var reuse = !!(prev && prev.el === el && prev.prop === prop && prev.id === id && prev.control !== 'none');
+        var root, ph, st;
+        if (reuse) {
+            st = prev;
+            root = st.root;
+            ph = st.placeholder;
+        } else {
+            root = document.createElement('span');
+            root.className = 'awz-editor-inline-wrap';
+            root.setAttribute('data-inline-wrap', '1');
+            ph = document.createElement('span');
+            ph.className = 'awz-editor-inline-ph';
+            // исходный элемент остаётся в DOM (скрыт) и возвращается в closeInlineEdit
+            el.style.display = 'none';
+            el.parentNode.insertBefore(root, el);
+            ph.appendChild(el);
+            root.appendChild(ph);
+            st = {
+                id: id, prop: prop, el: el, block: block, root: root,
+                value: '', changed: false, placeholder: ph, input: null, panel: null,
+                control: 'input', composing: false, rawText: false, editing: true,
+                useContentField: false, mode: 'input', quickControl: '', quickResolved: false,
+                quickValue: '', quickHtmlMode: false, quickPromise: null,
+                editable: true, config: null, quickNonText: false
+            };
+            root.__awzInlineSt = st;
+            inlineEdit = st;
+        }
+        st.editing = true;
+        st.control = 'input';
+        st.mode = 'input';
+        // снимаем возможные классы режима стилей при переоткрытии
+        root.classList.remove('awz-editor-inline-wrap-styles', 'awz-editor-inline-wrap-multi');
+        ph.style.display = 'none';
+        el.style.display = 'none';
+        st.fresh = false;
+
+        // текст из разметки страницы: фолбэк, если значение из настроек/разметки пустое
+        // (input/textarea - value, HTML-поле - textContent)
+        var domValue = function(){
+            if (!el) return '';
+            if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return String(el.value || '');
+            return String(el.textContent || '').trim();
+        };
+        var nextValue = st.value;
+        // поле TEXTAREA (простой текст в PARAMS) или поле-редактор TYPE=HTML (CONTENT в DETAIL_TEXT)
+        var isContentType = function(){
+            // только для самого поля CONTENT (см. closeInlineEdit) - иначе
+            // TEXTAREA-тип контента блока ломает контролы других полей
+            if (st.prop !== 'CONTENT') return false;
+            var cfg = st.config || {};
+            if (!Object.prototype.hasOwnProperty.call(cfg, 'CONTENT')) return false;
+            var t = String((cfg.CONTENT && cfg.CONTENT.TYPE) || '').toUpperCase();
+            return t === 'TEXTAREA' || t === 'HTML';
+        };
+        var controlFor = function(){
+            if (st.quickControl === 'editor') return isContentType() ? 'editor' : 'textarea';
+            return st.quickControl === 'textarea' ? 'textarea' : 'input';
+        };
+        // значение для textarea: реальное из propQuick, если его нет - текст с страницы
+        var textareaValue = function(){
+            var v = '';
+            if (!st.changed) {
+                v = st.quickValue !== '' ? st.quickValue : (nextValue !== '' ? nextValue : domValue());
+                st.value = v;
+            }
+            return v;
+        };
+
+        var openTextarea = function(mode){
+            var ta = document.createElement('textarea');
+            ta.className = 'awz-editor-inline-input awz-editor-inline-textarea';
+            ta.setAttribute('data-inline-prop', prop);
+            ta.setAttribute('rows', '4');
+            ta.spellcheck = false;
+            ta.value = textareaValue();
+            if (st.input && st.input.parentNode) st.input.parentNode.replaceChild(ta, st.input);
+            else root.appendChild(ta);
+            st.input = ta;
+            // mode='editor' - DETAIL_TEXT (CONTENT), mode='textarea' - параметр PARAMS
+            st.mode = mode;
+            st.rawText = (mode === 'textarea');
+            st.useContentField = (mode === 'editor');
+            if (mode === 'editor') ta.classList.add('awz-editor-inline-html');
+            st.control = 'textarea';
+            root.classList.add('awz-editor-inline-wrap-multi');
+            bindInlineControl(ta);
+            try {
+                if (inlineEdit === st) {
+                    ta.focus();
+                    ta.setSelectionRange(ta.value.length, ta.value.length);
+                    if (ta.scrollHeight > ta.clientHeight) ta.style.height = Math.min(ta.scrollHeight + 2, 400) + 'px';
+                }
+            } catch(e){}
+        };
+
+        var applyData = function(d){
+            if (inlineEdit !== st || !st.editing) return;
+            if (!d) return;
+            if (d.value != null) st.quickValue = String(d.value);
+            if (d.control) st.quickControl = d.control;
+            if (d.config && typeof d.config === 'object') st.config = d.config;
+            if (d.editable !== undefined) st.editable = !!d.editable;
+            if (!st.fresh && d.html_mode !== undefined) st.quickHtmlMode = (d.html_mode === 'Y');
+            if (!st.input) return;
+            if (!st.editable) return;
+            // поле-редактор TYPE=HTML -> HTML-textarea (detail), поле TEXTAREA -> текстовая textarea
+            if (st.quickControl === 'editor' && st.control === 'input') {
+                openTextarea(controlFor() === 'editor' ? 'editor' : 'textarea');
+                return;
+            }
+            if (st.quickControl === 'textarea' && st.control === 'input') {
+                openTextarea('textarea');
+                return;
+            }
+            if (st.quickControl === 'input' && st.control === 'textarea') {
+                // ответ propQuick поменял тип на обычное поле ввода (или свежий ответ)
+                var inp2 = document.createElement('input');
+                inp2.type = 'text';
+                inp2.className = 'awz-editor-inline-input';
+                inp2.setAttribute('data-inline-prop', prop);
+                inp2.value = (!st.changed && st.quickValue !== '') ? st.quickValue : st.value;
+                if (st.input && st.input.parentNode) st.input.parentNode.replaceChild(inp2, st.input);
+                st.input = inp2;
+                st.control = 'input';
+                st.mode = 'input';
+                st.rawText = false;
+                st.useContentField = false;
+                root.classList.remove('awz-editor-inline-wrap-multi');
+                bindInlineControl(inp2);
+                return;
+            }
+            if (!st.changed) {
+                // реальное значение из propQuick; если ответ пустой - текст из разметки страницы
+                st.value = st.quickValue !== '' ? st.quickValue : (st.value !== '' ? st.value : domValue());
+                if (st.input.value !== st.value) st.input.value = st.value;
+                // textarea: если пустое значение пришло позже - подставляем текст с страницы
+                if (!st.input.value && !st.quickValue) {
+                    var fb = domValue();
+                    if (fb) { st.value = fb; st.input.value = fb; }
+                }
+            }
+        };
+
+        var bindInlineControl = function(ctrl){
+            ctrl.addEventListener('input', function(){
+                st.value = ctrl.value;
+                st.changed = true;
+            });
+            ctrl.addEventListener('keydown', function(e){
+                // IME-ввод (китайский/японский и т.п.): Enter подтверждает только набор,
+                // а не редактирование; Esc в этот момент тоже не закрывает редактор
+                if (st.composing || e.isComposing || e.keyCode === 229) return;
+                if (e.key === 'Enter') {
+                    if (st.control === 'input' || e.ctrlKey || e.metaKey) {
+                        e.preventDefault();
+                        closeInlineEdit(true);
+                    }
+                } else if (e.key === 'Escape') { e.preventDefault(); closeInlineEdit(false); }
+            });
+            ctrl.addEventListener('compositionstart', function(){ st.composing = true; });
+            ctrl.addEventListener('compositionend', function(){ st.composing = false; });
+        };
+
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'awz-editor-inline-input';
+        inp.value = st.value;
+        inp.setAttribute('data-inline-prop', prop);
+        root.appendChild(inp);
+        st.input = inp;
+        bindInlineControl(inp);
+        // иконка сохранения (как зелёная галочка в панели быстрых стилей):
+        // клик - сохранить и закрыть (аналог Enter)
+        if (!root.querySelector('.awz-editor-inline-save')) {
+            var svBtn = document.createElement('button');
+            svBtn.type = 'button';
+            svBtn.className = 'awz-editor-inline-save';
+            svBtn.title = 'Сохранить (Enter)';
+            svBtn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6.3 12.9 2.2 8.8l1.4-1.4 2.7 2.7 6.1-6.1 1.4 1.4z" fill="#2e9e44"/></svg>';
+            svBtn.addEventListener('click', function(e){
+                e.preventDefault();
+                e.stopPropagation();
+                closeInlineEdit(true);
+            });
+            root.appendChild(svBtn);
+        }
+
+        var fail = function(){
+            if (inlineEdit === st) closeInlineEdit(false);
+        };
+        if (pre) {
+            st.changed = !!pre.changed;
+            st.value = pre.value != null ? String(pre.value) : '';
+            st.quickControl = pre.control || 'input';
+            st.quickValue = st.value;
+            st.quickHtmlMode = !!pre.html_mode;
+            st.quickResolved = true;
+            st.fresh = true;
+            inp.value = st.value;
+            applyData({value: st.value, control: st.quickControl, html_mode: st.quickHtmlMode ? 'Y' : 'N'});
+        } else if (st.quickResolved) {
+            // propQuick уже загружен (первый клик): значение и тип контрола
+            // применяем сразу, без перезапроса - ответ пришёл раньше, чем создан input
+            applyData({value: st.quickValue, control: st.quickControl, html_mode: st.quickHtmlMode ? 'Y' : 'N'});
+        } else {
+            st.quickPromise = api('propQuick', {id: id, prop: prop}).then(function(res){
+                var d = res && res.data ? res.data : (res || {});
+                st.quickResolved = true;
+                st.editable = !!(d && d.editable === true);
+                st.config = (d && d.config && typeof d.config === 'object') ? d.config : {};
+                st.quickNonText = !!(d && d.non_text === true);
+                st.quickControl = (d && d.control) ? d.control : 'input';
+                st.quickValue = (d && d.value != null) ? String(d.value) : '';
+                st.quickHtmlMode = !!(d && d.html_mode === 'Y');
+                return res;
+            }).catch(function(){
+                st.quickControl = 'input';
+                return null;
+            });
+            st.quickPromise.then(function(res){
+                if (inlineEdit !== st || !st.editing) return;
+                if (!res) { fail(); return; }
+                var d = res && res.data ? res.data : (res || {});
+                applyData(d);
+            }).catch(function(){ fail(); });
+        }
+
+        setTimeout(function(){
+            try {
+                if (inlineEdit === st && st.input && st.input.focus) {
+                    st.input.focus();
+                    if (st.input.select) st.input.select();
+                }
+            } catch(e){}
+        }, 0);
+    }
+
+    /**
+     * Панель быстрых действий над input: те же виджеты .awz-sb (их обрабатывает
+     * panels.js: data-bp/+-/data-val/data-prop + input[data-field]). После любого
+     * изменения значения - сразу itemPatch соответствующего параметра.
+     */
+    // есть ли в тексте HTML-разметка (теги/закрывающие теги/сущности)
+    function htmlString(s){
+        return /<\/?[a-z][^>]*>|&[a-z#0-9]+;/i.test(String(s == null ? '' : s));
+    }
+
+    /**
+     * Панель быстрых стилей (первый клик по data-prop): виджеты меняют классы/стиль поля
+     * на странице СРАЗУ (до сохранения - у обёртки поля, блок не перерисовывается); значения
+     * копятся в st.quickRaw[data-field] и сохраняются одним itemPatch при закрытии (Esc -
+     * отмена: классы/стиль и панель возвращаются к исходным значениям блока).
+     * Виды параметров поля: FONT_SIZE/LH/WEIGHT/STYLE/TRANSFORM/ALIGN - классы awz-edt-*
+     * (те же, что у sbTokenClass: font-{n}, font-lh-{n}, f-{fw}, fst-{val}, ftr-{val}, text-{al}),
+     * COLOR - inline color. Префикс брейкпоинта - по выбранной ширине (awzEdtW).
+     */
+    var QUICK_FONT_CLS = {
+        SIZE: function(v){ return (v !== '' && /^[0-9]+$/.test(v)) ? ['font', v] : null; },
+        LH: function(v){ return (v !== '' && /^[0-9]+$/.test(v)) ? ['font-lh', v] : null; },
+        WEIGHT: function(v){ return (v === 'fw-light' || v === 'fw-normal' || v === 'fw-medium' || v === 'fw-semibold' || v === 'fw-bold') ? ['f', v] : null; },
+        STYLE: function(v){ return (v === 'italic' || v === 'oblique' || v === 'normal') ? ['fst', 'fs-' + v] : null; },
+        TRANSFORM: function(v){ return (v === 'uppercase' || v === 'lowercase' || v === 'capitalize' || v === 'none') ? ['ftr', 'fs-' + v] : null; }
+    };
+    // порядок вывода классов: размер/интервал/жирность/стиль/регистр/выравнивание
+    var QUICK_CLS_ORDER = ['SIZE', 'LH', 'WEIGHT', 'STYLE', 'TRANSFORM', 'ALIGN'];
+
+    // исходные классы/стиль обёртки поля (для живого переключения и отмены)
+    // классы шрифта/выравнивания на обёртке (с префиксом и без):
+    // awz-edt-font-{n}, awz-edt-font-{bp-}lh-{n}, awz-edt-f-{bp-}fw-{w}, awz-edt-f-{bp-}fw-{w},
+    // awz-edt-fst-{bp-}fs-{v}, awz-edt-ftr-{bp-}fs-{v},
+    // awz-edt-text-{al}, awz-edt-text-{bp}-{al}; плюс снимаемые дефолты шаблона
+    var QUICK_CLS_RE = /^awz-edt-(font-([a-z]+-)?(lh-)?[0-9]+|f-([a-z]+-)?(fw-)?(light|normal|medium|semibold|bold)|fst-([a-z]+-)?(fs-)?(italic|oblique|normal)|ftr-([a-z]+-)?(fs-)?(uppercase|lowercase|capitalize|none)|text-([a-z]+-)?(start|center|end|justify))$|^(fw-(light|normal|medium|semibold|bold)|fs-(italic|oblique|normal)|ftr-(uppercase|lowercase|capitalize|none))$/;
+
+    function quickFieldBase(st){
+        if (!st.quickBaseEl || !st.quickBaseEl.__awzQuickBase) {
+            var wrap = st.el;
+            var cls = [];
+            var list = (wrap.getAttribute('class') || '').split(/\s+/);
+            for (var i = 0; i < list.length; i++) {
+                var c = list[i];
+                if (c === '') continue;
+                if (QUICK_CLS_RE.test(c)) continue;
+                cls.push(c);
+            }
+            st.quickBaseEl = wrap;
+            st.quickBaseCls = cls.join(' ');
+            st.quickBaseStyle = wrap.getAttribute('style') || '';
+            wrap.__awzQuickBase = st.quickBaseCls;
+        }
+    }
+
+    function quickEdtPfx(){
+        // префикс брейкпоинта по выбранной ширине (awzEdtW) - как в переключателе ширины
+        var w = getWidthParam();
+        if (!w) return '';
+        if (w < 576) return '';
+        if (w < 768) return 'sm-';
+        if (w < 992) return 'md-';
+        if (w < 1200) return 'lg-';
+        return 'xl-';
+    }
+
+    // применить накопленные значения панели к обёртке поля: классы шрифта/выравнивания и цвет
+    function applyQuickLive(st){
+        if (!st || !st.el || !st.panel || st.quickBaseCls === undefined) return;
+        var el = st.el;
+        var pfx = quickEdtPfx();
+        var raw = st.quickRaw || {};
+        var cur = {};
+        Object.keys(raw).forEach(function(f){
+            var suf = quickFieldSuffix(f, st.prop);
+            if (suf) cur[suf] = raw[f] == null ? '' : String(raw[f]);
+        });
+        var parts = st.quickBaseCls !== '' ? st.quickBaseCls.split(/\s+/) : [];
+        QUICK_CLS_ORDER.forEach(function(suf){
+            if (!Object.prototype.hasOwnProperty.call(cur, suf)) return;
+            var v = cur[suf];
+            var cls = '';
+            if (suf === 'ALIGN') {
+                if (v !== '') {
+                    var al = {left: 'start', center: 'center', right: 'end', justify: 'justify'}[v] || v;
+                    cls = 'awz-edt-text' + (pfx ? '-' + pfx.replace(/-$/, '') : '') + '-' + al;
+                }
+            } else if (QUICK_FONT_CLS[suf]) {
+                var base = QUICK_FONT_CLS[suf](v);
+                if (base) {
+                    // как sbTokenClass: awz-edt-font-{bp-}{n}, awz-edt-font-{bp-}lh-{n},
+                    // awz-edt-f{bp-}fw-{w}, awz-edt-fst{bp-}fs-{val}, awz-edt-ftr{bp-}fs-{val}
+                    var bp = pfx.replace(/-$/, '');
+                    if (base[0] === 'fst' || base[0] === 'ftr') {
+                        cls = 'awz-edt-' + base[0] + (bp ? '-' + bp : '') + '-' + base[1];
+                    } else {
+                        cls = 'awz-edt-' + base[0] + (bp ? '-' + bp : '') + '-' + base[1];
+                    }
+                }
+            }
+            if (cls !== '' && parts.indexOf(cls) < 0) parts.push(cls);
+        });
+        el.setAttribute('class', parts.join(' '));
+        if (Object.prototype.hasOwnProperty.call(cur, 'COLOR')) {
+            var color = cur.COLOR;
+            if (color !== '') el.style.color = color;
+            else el.style.color = '';
+            if (el.getAttribute('style') === '') el.removeAttribute('style');
+        }
+    }
+
+    // снимок исходного состояния панели (до первого изменения) - для Esc/отмены
+    function snapshotQuickState(panel, st){
+        st.quickSaved = {};
+        panel.querySelectorAll('[data-field]').forEach(function(w){
+            var f = w.getAttribute('data-field') || '';
+            if (!f) return;
+            if (w.hasAttribute('data-raw') && !Object.prototype.hasOwnProperty.call(st.quickSaved, f)) {
+                st.quickSaved[f] = w.getAttribute('data-raw') || '';
+            }
+        });
+        panel.querySelectorAll('input.awz-editor-input[data-field]').forEach(function(inp){
+            var f = inp.getAttribute('data-field') || '';
+            if (!f || Object.prototype.hasOwnProperty.call(st.quickSaved, f)) return;
+            st.quickSaved[f] = inp.getAttribute('data-raw') !== null ? inp.getAttribute('data-raw') : (inp.value || '');
+        });
+        st.quickRaw = {};
+    }
+
+    // вернуть панель и обёртку к значениям блока (отмена до сохранения)
+    function resetQuickState(st){
+        if (!st || !st.panel) return;
+        var panel = st.panel;
+        var saved = st.quickSaved || {};
+        panel.querySelectorAll('[data-field]').forEach(function(w){
+            var f = w.getAttribute('data-field') || '';
+            if (!Object.prototype.hasOwnProperty.call(saved, f)) return;
+            if (w.hasAttribute('data-raw') || w.getAttribute('data-kind') === 'seg-r' || w.getAttribute('data-kind') === 'size-r') {
+                w.setAttribute('data-raw', saved[f]);
+                w.removeAttribute('data-value');
+                w.removeAttribute('data-changed');
+                if (typeof w.awzReset === 'function') {
+                    try { w.awzReset(); } catch (e) {}
+                }
+            }
+        });
+        panel.querySelectorAll('input.awz-editor-input[data-field]').forEach(function(inp){
+            var f = inp.getAttribute('data-field') || '';
+            if (Object.prototype.hasOwnProperty.call(saved, f)) {
+                inp.value = saved[f];
+                inp.setAttribute('data-raw', saved[f]);
+            }
+        });
+        if (st.el) {
+            if (st.quickBaseCls !== undefined) st.el.setAttribute('class', st.quickBaseCls);
+            if (st.quickBaseStyle) st.el.setAttribute('style', st.quickBaseStyle);
+            else st.el.removeAttribute('style');
+        }
+        st.quickRaw = {};
+        if (st.root) st.root.removeAttribute('data-quick-changed');
+        document.dispatchEvent(new CustomEvent('awz-sb-bp'));
+    }
+
+    // какой виджет/группа соответствует суффиксу code после префикса поля (TITLE_FONT_SIZE -> SIZE)
+    function quickFieldSuffix(field, prop){
+        var p = String(prop || '').toUpperCase();
+        if (p !== '' && String(field).indexOf(p + '_') === 0) field = String(field).slice(p.length + 1);
+        var m = String(field).match(/^FONT_(SIZE|LH|WEIGHT|STYLE|TRANSFORM)$/);
+        if (m) return m[1];
+        if (field === 'ALIGN') return 'ALIGN';
+        if (/_COLOR$/.test(field) || field === 'COLOR') return 'COLOR';
+        return '';
+    }
+
+    // подготовка панели до инициализации виджетов: data-raw (текущие значения блока),
+    // живой apply и взаимоисключение групп-сегментов (жирность/стиль/регистр/выравнивание)
+    function prepareInlineQuickState(panel, st){
+        if (!panel || !st) return;
+        quickFieldBase(st);
+        snapshotQuickState(panel, st);
+        panel.querySelectorAll('input.awz-editor-input[data-field]').forEach(function(inp){
+            if (inp.getAttribute('data-raw') === null) inp.setAttribute('data-raw', inp.value || '');
+        });
+        panel.querySelectorAll('.awz-sb[data-raw]').forEach(function(w){
+            w.awzLiveApply = function(value, field){
+                if (!inlineEdit || st.panel !== panel) return;
+                if (!field) {
+                    var fi = w.querySelector ? w.querySelector('input.awz-editor-input[data-field]') : null;
+                    field = fi ? (fi.getAttribute('data-field') || '') : '';
+                }
+                if (!field) return;
+                st.quickRaw = st.quickRaw || {};
+                st.quickRaw[field] = value == null ? '' : String(value);
+                // группы-сегменты взаимоисключающие: у остальных групп с тем же суффиксом сбрасываем выбор
+                var suffix = quickFieldSuffix(field, st.prop);
+                if (/^(WEIGHT|STYLE|TRANSFORM|ALIGN)$/.test(suffix)) {
+                    panel.querySelectorAll('.awz-sb[data-kind="seg-r"][data-raw]').forEach(function(sw){
+                        if (sw === w) return;
+                        if (quickFieldSuffix(sw.getAttribute('data-field') || '', st.prop) !== suffix) return;
+                        // снять выбор с остальных групп того же аспекта (выбор - один)
+                        var cur = String(value == null ? '' : value);
+                        sw.setAttribute('data-value', cur);
+                        sw.setAttribute('data-changed', '1');
+                        sw.querySelectorAll('.awz-sb-seg button').forEach(function(b){ b.classList.remove('active'); });
+                        var eb = sw.querySelector('.awz-sb-seg button[data-val=""]');
+                        if (eb && cur === '') eb.classList.add('active');
+                    });
+                }
+                applyQuickLive(st);
+                if (st.root) st.root.setAttribute('data-quick-changed', '1');
+            };
+        });
+    }
+
+    function bindInlineQuickPanel(panel, st){
+        if (!panel) return;
+        panel.addEventListener('click', function(e){
+            var b = e.target && e.target.closest ? e.target.closest('.awz-editor-quick-close') : null;
+            if (b) { e.preventDefault(); closeInlineEdit(true); }
+            var s = e.target && e.target.closest ? e.target.closest('[data-act="allstyles"]') : null;
+            if (s) {
+                e.preventDefault();
+                e.stopPropagation();
+                openPropPanelSlider(st.id, st.prop, false);
+            }
+            // виджеты .awz-sb (panels.js: w.sbAct) меняют значение без события change -
+            // применяем сразу; результат берём на следующий tick (sbAct ещё не отработал)
+            if (e.target && e.target.closest && e.target.closest('.awz-sb button, .awz-sb [data-minus], .awz-sb [data-plus], .awz-sb [data-val], .awz-sb [data-prop], .awz-sb [data-ctl-label], .awz-sb .awz-ctl-cur, .awz-sb [data-ctl-val], .awz-sb input')) {
+                var sbTarget = e.target;
+                setTimeout(function(){
+                    if (!st.id || (inlineEdit !== st && st.panel !== panel)) return;
+                    applyInlineQuickField(panel, st, sbTarget);
+                }, 0);
+            }
+        });
+        panel.addEventListener('change', function(e){
+            applyInlineQuickField(panel, st, e.target);
+        });
+        panel.addEventListener('input', function(e){
+            if (e.target && e.target.matches && e.target.matches('input.awz-editor-input[data-field]')) {
+                applyInlineQuickField(panel, st, e.target);
+            }
+        });
+        // делегированный клик panels.js ловит .awz-sb кнопки в capture-фазе и вызывает
+        // w.sbAct - инициализируем виджеты панели (после вставки в DOM); панель вставлена
+        // позже инициализации panels.js - awzSbInit доинициализирует новые виджеты
+        if (panel.querySelectorAll('.awz-sb').length) {
+            if (window.awzSbInit) {
+                try { window.awzSbInit(); } catch (e) {}
+            } else if (window.console) {
+                console.warn('awz.editor: awzSbInit не найден (panels.js не загружен?)');
+            }
+        }
+    }
+
+    // живое применение изменения из панели: классы/цвет обёртки + накопление параметров
+    // (itemPatch одним запросом при закрытии - closeInlineEdit)
+    function applyInlineQuickField(scope, st, evTarget){
+        if (!scope || !evTarget || !st || !st.id) return;
+        var w = evTarget.closest ? evTarget.closest('.awz-sb') : null;
+        var field = '';
+        var value = '';
+        if (w && w.hasAttribute('data-raw')) {
+            // самодостаточный виджет панели (seg-r/size-r/control-r): выбранное - в data-value,
+            // data-changed - изменён ли; значение по умолчанию - в data-raw
+            if (!w.hasAttribute('data-changed')) return;
+            field = w.getAttribute('data-field') || '';
+            if (!field) {
+                var fi = w.querySelector ? w.querySelector('input.awz-editor-input[data-field]') : null;
+                field = fi ? (fi.getAttribute('data-field') || '') : '';
+            }
+            if (!field) return;
+            value = w.hasAttribute('data-value') ? (w.getAttribute('data-value') || '') : (w.getAttribute('data-raw') || '');
+            st.quickRaw = st.quickRaw || {};
+            st.quickRaw[field] = value;
+        } else {
+            var inp = evTarget;
+            if (!inp.getAttribute || !inp.getAttribute('data-field')) {
+                inp = w ? w.querySelector('input.awz-editor-input[data-field]') : null;
+            }
+            if (!inp || !inp.getAttribute) return;
+            field = inp.getAttribute('data-field') || '';
+            if (!field) return;
+            if (inp.closest && inp.closest('.awz-style-set')) return;
+            value = String(inp.value || '');
+            st.quickRaw = st.quickRaw || {};
+            st.quickRaw[field] = value;
+        }
+        applyQuickLive(st);
+        if (st.root) st.root.setAttribute('data-quick-changed', '1');
+    }
+
+    // значения для itemPatch: только изменённые параметры панели (каскадные - {def: v})
+    function quickPatchParams(st){
+        var params = {};
+        var raw = st.quickRaw || {};
+        Object.keys(raw).forEach(function(f){
+            if (!f) return;
+            var v = raw[f] == null ? '' : String(raw[f]);
+            var suf = quickFieldSuffix(f, st.prop);
+            if (/^(SIZE|LH|WEIGHT|STYLE|TRANSFORM|ALIGN|COLOR)$/.test(suf)) {
+                // каскадный параметр по брейкпоинтам: {def: v, sm:"", md:"", lg:"", xl:""}
+                params[f] = JSON.stringify({def: v, sm: '', md: '', lg: '', xl: ''});
+            } else {
+                params[f] = v;
+            }
+        });
+        return params;
+    }
+    /**
+     * Слайдер настроек стилей выбранного data-prop (тот же BX.SidePanel):
+     * GET propPanel - HTML панели стилей поля (без остальных настроек блока) +
+     * служебные скрипты формы. Сверху - сообщение и кнопка «Полные настройки».
+     * При изменении стилей в панели перерисовываем блок (itemRender) без reload.
+     */
+    function openPropPanelSlider(id, prop, full){
+        if (!BX.SidePanel || !BX.SidePanel.Instance) {
+            if (window.console) console.error('awz.editor: BX.SidePanel не загружен (расширение ui.sidepanel-content)');
+            return;
+        }
+        var w = getWidthParam();
+        var url = '/bitrix/services/main/ajax.php?action=awz%3Aeditor.api.editor.propPanel'
+            + '&id=' + encodeURIComponent(id)
+            + '&prop=' + encodeURIComponent(prop)
+            + '&full=' + (full ? 'Y' : 'N');
+        if (w) url += '&awzEdtW=' + w;
+        BX.SidePanel.Instance.open(url, {
+            width: 1060,
+            allowChangeHistory: false
+        });
+    }
+
     function initBlockControls(node){
         var id = node.getAttribute('data-block-id');
         if (!id) return;
@@ -398,6 +1387,27 @@ document.addEventListener('DOMContentLoaded', function(){
         if (id) refreshBlock(id);
     });
 
+    // режим просмотра (?awzEdtView=1) выводится сервером (страница как для посетителя):
+    // awzEditorCfg не выводится - остаётся только панель с кнопкой возврата в редактор
+    var viewBar = document.querySelector('.awz-editor-view-bar');
+    if (viewBar) {
+        var viewReturn = viewBar.querySelector('.awz-editor-view-return');
+        if (viewReturn) {
+            viewReturn.addEventListener('click', function(){
+                window.location.href = buildModeUrl(VIEW_MODE_PARAM, false);
+            });
+        }
+        return;
+    }
+
+    // режим предпросмотра отката (?awzEdtRollback=<versionId>) выводится сервером
+    // (editor.page): страница версии - только просмотр, контролы/панель редактора не нужны
+    var rollbackPage = document.querySelector('.awz-editor-rollback-page');
+    if (rollbackPage) {
+        initRollbackPage(rollbackPage);
+        return;
+    }
+
     var blocks = document.querySelectorAll('.awz-editor-block[data-block-id]');
     blocks.forEach(function(node){
         initBlockControls(node);
@@ -430,10 +1440,13 @@ document.addEventListener('DOMContentLoaded', function(){
             actions.appendChild(addBtn);
             addBtn.addEventListener('click', function(){
                 api('sectionList', {}).then(function(res){
-                    var sections = res.data.sections || [];
+                    var sections = (res.data && res.data.sections) || [];
                     var render = function(list){ window.showPicker(list); };
-                    if (sections.length){
-                        render(sections);
+                    // системные категории: группы блоков из реестра/шаблоны/разделы
+                    // системного ИБ блоков
+                    var sys = sections.filter(function(s){ return !s || !s.iblock; });
+                    if (sys.length){
+                        render(sys);
                     } else {
                         // нет ни одной группы/шаблона — палитра из типов блоков
                         api('itemTypes', {}).then(function(res2){
@@ -472,64 +1485,71 @@ document.addEventListener('DOMContentLoaded', function(){
             actions.appendChild(rightsBtn);
             rightsBtn.addEventListener('click', function(){ openPageRights(); });
         }
+        // режим просмотра: скрывает все контролы редактирования, показывает страницу как посетитель
+        var viewBtn = document.createElement('button');
+        viewBtn.type = 'button';
+        viewBtn.className = 'awz-editor-add-btn awz-editor-icon-btn awz-editor-page-view-btn';
+        viewBtn.title = 'Режим просмотра';
+        viewBtn.setAttribute('aria-label', 'Режим просмотра');
+        viewBtn.setAttribute('aria-pressed', 'false');
+        viewBtn.innerHTML = pageIcon('view');
+        actions.appendChild(viewBtn);
+        viewBtn.addEventListener('click', function(){
+            toggleViewMode(viewBtn);
+        });
         if (actions.childNodes.length) {
             top.appendChild(actions);
         }
         // список разрешений — в той же строке, справа от кнопок действий
         top.appendChild(buildWidthBar());
+        // страница выключена для гостя: красная ссылка-предупреждение,
+        // клик открывает попап прав страницы
+        if (!cfgFlag('guestView')) {
+            var guestOff = document.createElement('a');
+            guestOff.href = '#';
+            guestOff.className = 'awz-editor-page-guest-off';
+            guestOff.textContent = 'Показ отключен';
+            guestOff.title = 'Страница не включена для гостей — нажмите, чтобы открыть права доступа';
+            guestOff.addEventListener('click', function(e){
+                e.preventDefault();
+                openPageRights();
+            });
+            top.appendChild(guestOff);
+        }
         page.appendChild(toolbar);
-        // фиксация панели у нижнего края, когда она не видна в окне (настройка модуля)
-        if (cfgFlag('toolbarFixed')) initToolbarFixed(toolbar);
         // ширина сохранена в урле - сразу открываем предпросмотр устройства
         if (!isAdminPage() && getWidthParam()) applyDeviceFrame(getWidthParam());
     }
 
-    // фиксация панели редактора у нижнего края: пока панель видна в окне — она на своём месте
-    // (position:relative), как только уезжает за пределы видимой области — position:fixed
-    // у нижнего края окна; класс awz-editor-page-toolbar-fixed переключается по положению.
-    function initToolbarFixed(toolbar){
-        if (!toolbar || toolbar.__awzFixedInit) return;
-        toolbar.__awzFixedInit = true;
-        var fixedCls = 'awz-editor-page-toolbar-fixed';
-        var marker = document.createElement('div');
-        marker.className = 'awz-editor-page-toolbar-marker';
-        marker.style.cssText = 'height:0;margin:0;padding:0;border:0';
-        // маркер ставится перед панелью — в фиксированном состоянии он занимает её место в потоке
-        toolbar.parentNode.insertBefore(marker, toolbar);
-        var update = function(){
-            var rect = marker.getBoundingClientRect();
-            var vh = window.innerHeight || document.documentElement.clientHeight || 0;
-            var fixed = rect.bottom <= 0 || rect.top >= vh;
-            if (fixed ? !toolbar.classList.contains(fixedCls) : toolbar.classList.contains(fixedCls)) {
-                toolbar.classList.toggle(fixedCls, fixed);
-            }
-            if (fixed) {
-                toolbar.style.bottom = '0';
-                toolbar.style.left = '50%';
-                toolbar.style.right = 'auto';
-                toolbar.style.transform = 'translateX(-50%)';
-                toolbar.style.margin = '0';
-                toolbar.style.top = 'auto';
-            } else {
-                toolbar.style.bottom = '';
-                toolbar.style.left = '';
-                toolbar.style.right = '';
-                toolbar.style.transform = '';
-                toolbar.style.margin = '';
-                toolbar.style.top = '';
-            }
-        };
-        var raf = 0;
-        var onScroll = function(){
-            if (raf) return;
-            raf = (window.requestAnimationFrame || window.setTimeout)(function(){
-                raf = 0;
-                update();
-            }, 50);
-        };
-        window.addEventListener('scroll', onScroll, {passive: true});
-        window.addEventListener('resize', onScroll, {passive: true});
-        update();
+    // Режим предпросмотра отката страницы (?awzEdtRollback=<versionId>): вид версии
+    // (только просмотр), кнопка «Подтвердить откат» - только при праве отката.
+    function initRollbackPage(root){
+        if (!root || root.__awzRollbackInit) return;
+        root.__awzRollbackInit = true;
+        var confirmBtn = root.querySelector('.awz-editor-rollback-pageconfirm');
+        if (!confirmBtn) return;
+        var versionId = parseInt(confirmBtn.getAttribute('data-version-id') || root.getAttribute('data-version-id') || '0', 10) || 0;
+        if (!versionId) return;
+        confirmBtn.addEventListener('click', function(){
+            if (confirmBtn.disabled) return;
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Откат…';
+            api('versionRestore', {versionId: versionId}).then(function(){
+                var url;
+                try {
+                    url = new URL(window.location.href);
+                    url.searchParams.delete('awzEdtRollback');
+                    url.searchParams.delete('awzEdtFrame');
+                    window.location.href = url.toString();
+                } catch (e) {
+                    window.location.href = window.location.pathname;
+                }
+            }).catch(function(res){
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Подтвердить откат';
+                alert(apiErrorText(res, 'Ошибка отката'));
+            });
+        });
     }
 
     // модалка «Версии страницы»: список снимков, откат (право canRollback)
@@ -572,21 +1592,32 @@ document.addEventListener('DOMContentLoaded', function(){
                 var b = e.target && e.target.closest ? e.target.closest('.awz-editor-versions-restore') : null;
                 if (!b) return;
                 e.preventDefault();
-                if (!confirm('Откатить страницу к этой версии? Состав и порядок блоков будут восстановлены, удалённые блоки пересозданы. Текущее состояние сохранится как новая версия.')) return;
-                b.disabled = true;
-                api('versionRestore', {versionId: b.getAttribute('data-version-id')}).then(function(){
-                    remove();
-                    window.location.reload();
-                }).catch(function(res){
-                    b.disabled = false;
-                    var msg = (res && res.errors && res.errors[0] && res.errors[0].message) || 'Ошибка отката';
-                    alert(msg);
-                });
+                // откат: страница открывается с параметром awzEdtRollback=<versionId> -
+                // сервер выводит страницу в виде версии (только просмотр), на странице
+                // кнопка «Подтвердить откат» (право отката проверяется на предпросмотре)
+                var versionId = parseInt(b.getAttribute('data-version-id'), 10) || 0;
+                if (!versionId) return;
+                window.location.href = buildRollbackPageUrl(versionId);
             });
         }).catch(function(res){
             alert(apiErrorText(res, 'Не удалось загрузить версии страницы') + (pageId ? ' (id ' + pageId + ')' : ''));
         });
     }
+
+    // URL страницы в режиме предпросмотра отката к версии: текущий адрес + awzEdtRollback=<versionId>
+    function buildRollbackPageUrl(versionId){
+        try {
+            var url = new URL(window.location.href);
+            url.searchParams.delete(EDITOR_WIDTH_PARAM);
+            url.searchParams.delete('awzEdtFrame');
+            url.searchParams.set('awzEdtRollback', String(versionId));
+            url.hash = '';
+            return url.toString();
+        } catch (e) {
+            return window.location.pathname + '?awzEdtRollback=' + encodeURIComponent(versionId);
+        }
+    }
+
 
     function openPageRights(){
         var pageId = getPageId();
@@ -614,12 +1645,27 @@ document.addEventListener('DOMContentLoaded', function(){
                 });
                 html += '</div>';
                 roles.forEach(function(r, idx){
+                    var isGuest = String(r.role || '').toLowerCase() === 'гость';
                     var ro = r.obsolete === 'Y' ? ' <span class="awz-editor-page-rights-obsolete">(устарела)</span>' : '';
-                    html += '<div class="awz-rights-row awz-page-rights-row" data-role="' + escHtml(r.role) + '">';
+                    html += '<div class="awz-rights-row awz-page-rights-row' + (isGuest ? ' awz-page-rights-row-guest' : '') + '" data-role="' + escHtml(r.role) + '">';
                     html += '<span class="awz-rights-role">' + escHtml(r.role) + ro + '</span>';
                     order.forEach(function(right){
                         var id = 'awz-page-right-' + idx + '-' + right;
                         var isGlobal = !!(r.global && r.global[right]);
+                        if (isGuest) {
+                            // роль «Гость»: редактируется только «просмотр»,
+                            // остальные права заблокированы всегда
+                            var guestChecked = right === 'view' && (!r.access || r.access[right] !== 'N') ? ' checked' : '';
+                            var guestDisabled = (canEdit && right === 'view') ? '' : ' disabled';
+                            var guestTitle = right === 'view' ? '' : ' title="Роль «Гость»: доступен только просмотр"';
+                            html += '<div class="form-check form-switch awz-rights-switch">'
+                                + '<input class="form-check-input awz-page-right" type="checkbox" role="switch" data-right="' + right + '" id="' + id + '"' + guestChecked + guestDisabled + guestTitle + '>'
+                                + '<label class="form-check-label" for="' + id + '">' + escHtml(shortLabels[right] || labels[right] || right) + '</label>'
+                                + '</div>';
+                            return;
+                        }
+                        // право, заданное роли глобально, заблокировано для правки,
+                        // локальное значение страницы переопределяет остальные
                         var checked = (isGlobal || (r.access && r.access[right] === 'Y')) ? ' checked' : '';
                         var disabled = (canEdit && !isGlobal) ? '' : ' disabled';
                         var title = isGlobal ? ' title="Право задано глобально для роли"' : '';
@@ -649,7 +1695,15 @@ document.addEventListener('DOMContentLoaded', function(){
                     var access = {};
                     overlay.querySelectorAll('.awz-page-rights-row[data-role]').forEach(function(row){
                         var role = row.getAttribute('data-role');
+                        var isGuest = row.classList.contains('awz-page-rights-row-guest');
                         access[role] = {};
+                        if (isGuest) {
+                            // роль «Гость»: только просмотр; выключенный просмотр
+                            // сохраняем как явное "N" (иначе сработал бы дефолт гостя)
+                            var v = row.querySelector('.awz-page-right[data-right="view"]');
+                            access[role]['view'] = (v && v.checked) ? 'Y' : 'N';
+                            return;
+                        }
                         row.querySelectorAll('.awz-page-right').forEach(function(chk){
                             access[role][chk.getAttribute('data-right')] = chk.checked ? 'Y' : 'N';
                         });
@@ -693,10 +1747,13 @@ function openEditSlider(url, onClose){
     });
 }
 
-function pickBlock(itemId, type, copy){
+function pickBlock(itemId, type, copy, config){
     var data = {parentId: window.awzEditorCfg.elementId, copy: itemId > 0 ? (copy === 0 ? 0 : 1) : 1};
     if (itemId > 0) data.itemId = itemId;
     if (type) data.type = type;
+    if (config && typeof config === 'object') {
+        Object.keys(config).forEach(function(k){ data[k] = config[k]; });
+    }
     api('itemAdd', data).then(function(res){
         close();
         var data = res.data;
@@ -743,6 +1800,7 @@ window.showPicker = function(sections){
     var cardsEl = overlay.querySelector('.awz-editor-modal-cards');
     var secsEl = overlay.querySelector('.awz-editor-modal-sections');
     overlay.querySelector('.awz-editor-modal-close').addEventListener('click', close);
+    sections = Array.isArray(sections) ? sections : [];
     var renderSec = function(s){
         cardsEl.innerHTML = '';
         (s.items || []).forEach(function(it){
@@ -750,30 +1808,22 @@ window.showPicker = function(sections){
             card.className = 'awz-editor-modal-card';
             var h = '';
             if (it.id > 0){
-                // готовый блок: клик по карточке - копия; кнопки под описанием:
-                // «Переиспользовать» - добавить тот же блок, «Копировать» - создать копию
+                // готовый блок: клик по карточке - копия (кнопки «переиспользовать/копировать» не выводим)
                 h += it.preview || it.svg || '';
                 h += '<div class="awz-editor-modal-card-name">' + it.name + '</div>';
                 h += '<div class="awz-editor-modal-card-desc">' + (it.description || '') + '</div>';
-                h += '<div class="awz-editor-modal-card-btns">'
-                    + '<button type="button" class="awz-editor-modal-btn" data-act="reuse" title="Добавить на страницу этот же блок">⟳ Переиспользовать</button>'
-                    + '<button type="button" class="awz-editor-modal-btn" data-act="copy" title="Создать копию блока и добавить на страницу">⧉ Копировать</button>'
-                    + '</div>';
             } else {
                 h += it.preview || it.svg || '';
                 h += '<div class="awz-editor-modal-card-name">+ ' + it.name + '</div>';
                 h += '<div class="awz-editor-modal-card-desc">' + (it.description || '') + '</div>';
             }
             card.innerHTML = h;
-            if (it.id > 0){
-                card.querySelector('[data-act="reuse"]').addEventListener('click', function(e){
-                    e.stopPropagation();
-                    pickBlock(it.id, it.type, 0);
+            if (it.iblockId) {
+                // элемент инфоблока: блок-«Компонент» с привязкой к элементу и ИБ
+                card.addEventListener('click', function(){
+                    pickBlock(0, 'component', 1, {iblockId: parseInt(it.iblockId, 10) || 0, sourceItemId: parseInt(it.id, 10) || 0});
                 });
-                card.querySelector('[data-act="copy"]').addEventListener('click', function(e){
-                    e.stopPropagation();
-                    pickBlock(it.id, it.type, 1);
-                });
+            } else if (it.id > 0){
                 card.addEventListener('click', function(){ pickBlock(it.id, it.type, 1); });
             } else {
                 card.addEventListener('click', function(){ pickBlock(it.id, it.type); });

@@ -97,8 +97,23 @@ class Versions
                 $data['type'] = $type;
                 $data['content'] = (string)($row['~DETAIL_TEXT'] ?? $row['DETAIL_TEXT'] ?? '');
                 $data['parent'] = (int)($props['PARENT']['~VALUE'] ?? ($props['PARENT']['VALUE'] ?? 0));
+                // тип-код (для сопоставления снимков с блоками в предпросмотре отката страницы)
+                $class = $type !== '' && class_exists($type)
+                    ? $type
+                    : (Items\Registry::resolveClass($type) ?? '');
+                if ($class !== '' && method_exists($class, 'getTypeCode')) {
+                    $data['type_code'] = (string)$class::getTypeCode();
+                }
             } else {
                 $data['order'] = self::decodeOrder($paramsRaw);
+                // снимки составных блоков на момент версии страницы: блок может измениться
+                // после снятия версии, а откат страницы должен показать состав как в версии
+                $blockIds = [];
+                foreach ($data['order'] as $bid) {
+                    $bid = (int)$bid;
+                    if ($bid > 0) $blockIds[] = $bid;
+                }
+                $data['block_snapshots'] = $blockIds ? self::blockVersionIndex($blockIds) : [];
             }
             $payload = Json::encode($data);
             // дедупликация по состоянию (без комментария): не создаем версию, если состояние не изменилось
@@ -150,6 +165,42 @@ class Versions
             ]);
             return 0;
         }
+    }
+
+    /**
+     * Индекс «блок => id версии блока, актуальной на текущий момент» (для снимка
+     * версии страницы): по каждому блоку берётся последний снимок KIND_BLOCK.
+     * @param int[] $blockIds
+     * @return array<int,string>
+     */
+    protected static function blockVersionIndex(array $blockIds): array
+    {
+        $index = [];
+        foreach ($blockIds as $blockId) {
+            $blockId = (int)$blockId;
+            if ($blockId <= 0) continue;
+            $id = 0;
+            try {
+                $res = \CIBlockElement::GetList(
+                    ['SORT' => 'DESC', 'ID' => 'DESC'],
+                    [
+                        'IBLOCK_ID' => Iblock::getIblockId(),
+                        'PROPERTY_TYPE' => self::TYPE_VERSION,
+                        'PROPERTY_'.self::PROP_VER_ID => $blockId,
+                        'PROPERTY_'.self::PROP_VER_KIND => self::KIND_BLOCK,
+                        'CHECK_PERMISSIONS' => 'N',
+                    ],
+                    false,
+                    ['nTopCount' => 1],
+                    ['ID']
+                );
+                if ($row = $res->Fetch()) $id = (int)$row['ID'];
+            } catch (\Throwable $e) {
+                $id = 0;
+            }
+            if ($id > 0) $index[$blockId] = (string)$id;
+        }
+        return $index;
     }
 
     /**
@@ -303,6 +354,388 @@ class Versions
             return ['ok' => false, 'error' => 'Access denied'];
         }
         return self::restoreBlock($itemId, $data);
+    }
+
+    /**
+     * Данные версии для предпросмотра отката (ничего не изменяет).
+     * Для страницы: текущее состояние (снимок «до» отката), состав/порядок блоков версии,
+     * найденные блоки и блоки для пересоздания из их последних снимков.
+     * Для блока: текущее состояние, снимок, найден ли исходник.
+     * @return array {ok, kind, item_id, version:{...}, ...}
+     */
+    public static function previewData(int $versionId): array
+    {
+        $ver = self::load((int)$versionId);
+        if (!$ver) {
+            return ['ok' => false, 'error' => 'Version not found'];
+        }
+        $itemId = (int)$ver['item_id'];
+        $kind = (string)$ver['kind'];
+        $data = is_array($ver['data'] ?? null) ? $ver['data'] : [];
+        if (!$itemId) {
+            return ['ok' => false, 'error' => 'Version is broken (no source id)'];
+        }
+        $userId = (int)(CurrentUser::get()?->getId() ?? 0);
+        if ($kind === self::KIND_PAGE) {
+            $row = ItemBase::loadRow($itemId);
+            if ($row) {
+                if (!PageRights::can($itemId, PageRights::RIGHT_ROLLBACK, $userId)) {
+                    return ['ok' => false, 'error' => 'Access denied'];
+                }
+            } elseif (!self::canGlobalRollback($userId)) {
+                return ['ok' => false, 'error' => 'Access denied'];
+            }
+            $current = self::snapshotState($itemId, self::KIND_PAGE);
+            $order = is_array($data['order'] ?? null) ? array_values(array_filter(array_map('intval', $data['order']))) : [];
+            $blocks = [];
+            foreach ($order as $blockId) {
+                $blockRow = ItemBase::loadRow($blockId);
+                if ($blockRow) {
+                    // html блока в том виде, в каком он было в ЭТОЙ версии (снимок блока на момент версии
+                    // страницы по VER_DATA), а не текущее состояние элемента: иначе предпросмотр отката
+                    // показывал бы актуальный блок вместо старого
+                    $snapIndex = (string)($data['block_snapshots'][(string)$blockId] ?? '');
+                    $snapHtml = '';
+                    if ($snapIndex === '') {
+                        // легаси-версия страницы без индекса снимков блоков: берём последний снимок блока
+                        $latest = self::getLatestForItem($blockId, self::KIND_BLOCK);
+                        if ($latest) $snapIndex = (string)($latest['id'] ?? '');
+                    }
+                    $snapVer = $snapIndex !== '' ? self::load((int)$snapIndex) : null;
+                    $snapData = $snapVer && is_array($snapVer['data'] ?? null) ? $snapVer['data'] : null;
+                    if ($snapData) {
+                        $snapType = trim((string)($snapData['type'] ?? ''));
+                        $snapClass = self::resolveItemClass($snapType);
+                        if ($snapClass !== '' && class_exists($snapClass)) {
+                            $snapView = $snapData;
+                            $snapView['item_id'] = $blockId;
+                            $snapHtml = self::renderBlockHtmlFromData($snapView, $snapClass);
+                        }
+                    }
+                    $blocks[] = [
+                        'id' => $blockId,
+                        'state' => 'exists',
+                        'name' => (string)($blockRow['NAME'] ?? ''),
+                        'type' => (string)($blockRow['PROPERTIES']['TYPE']['VALUE'] ?? ''),
+                        'type_code' => self::blockTypeCode((string)($blockRow['PROPERTIES']['TYPE']['VALUE'] ?? '')),
+                        'html' => $snapHtml,
+                        'version_html' => $snapHtml,
+                        'snap_ver' => (int)($snapVer['id'] ?? 0),
+                    ];
+                    continue;
+                }
+                $latest = self::getLatestForItem($blockId, self::KIND_BLOCK);
+                if ($latest) {
+                    $blockData = is_array($latest['data'] ?? null) ? $latest['data'] : [];
+                    $rcType = trim((string)($blockData['type'] ?? ''));
+                    $rcClass = $rcType !== '' && class_exists($rcType)
+                        ? $rcType
+                        : (Items\Registry::resolveClass($rcType) ?? '');
+                    $typeCode = (string)($blockData['type_code'] ?? ($rcClass !== '' ? $rcClass::getTypeCode() : ''));
+                    // html блока из снимка (для предпросмотра удалённого блока в версии страницы)
+                    $html = '';
+                    if ($rcClass !== '' && class_exists($rcClass)) {
+                        $html = self::renderBlockHtmlFromData($blockData, $rcClass);
+                    }
+                    $blocks[] = [
+                        'id' => $blockId,
+                        'state' => 'recreate',
+                        'name' => (string)($blockData['name'] ?? ''),
+                        'type' => $rcType,
+                        'type_code' => $typeCode,
+                        'html' => $html,
+                    ];
+                } else {
+                    $blocks[] = [
+                        'id' => $blockId,
+                        'state' => 'missing',
+                        'name' => '',
+                        'type' => '',
+                        'type_code' => '',
+                        'html' => '',
+                    ];
+                }
+            }
+            return [
+                'ok' => true,
+                'kind' => self::KIND_PAGE,
+                'item_id' => $itemId,
+                'version' => [
+                    'id' => (int)$ver['id'],
+                    'num' => (int)$ver['num'],
+                    'date' => (string)$ver['date'],
+                    'user' => (string)$ver['user'],
+                    'comment' => (string)($data['comment'] ?? ''),
+                    'name' => (string)($data['name'] ?? ''),
+                    'order' => $order,
+                    'access' => (string)($data['access'] ?? ''),
+                ],
+                'current' => $current,
+                'blocks' => $blocks,
+            ];
+        }
+        $row = ItemBase::loadRow($itemId);
+        if ($row) {
+            if (!AccessController::can($userId, ActionDictionary::ACTION_ITEM_ROLLBACK, $itemId)) {
+                return ['ok' => false, 'error' => 'Access denied'];
+            }
+        } elseif (!self::canGlobalRollback($userId)) {
+            return ['ok' => false, 'error' => 'Access denied'];
+        }
+        $current = self::snapshotState($itemId, self::KIND_BLOCK);
+        $paramsRaw = (string)($data['params'] ?? '');
+        $viewHtml = '';
+        $type = (string)($data['type'] ?? '');
+        $class = self::resolveItemClass($type);
+        if ($class !== '' && class_exists($class)) {
+            $viewData = $data;
+            $viewData['item_id'] = $itemId;
+            $viewHtml = self::renderBlockHtmlFromData($viewData, $class);
+        } else {
+            Logger::warning('Versions::previewData: тип блока не найден для предпросмотра', [
+                'item_id' => $itemId,
+                'type' => $type,
+            ]);
+        }
+            return [
+                'ok' => true,
+                'kind' => self::KIND_BLOCK,
+                'item_id' => $itemId,
+                'exists' => (bool)$row,
+                'html' => $viewHtml,
+                'type_code' => self::blockTypeCode($type),
+                'version' => [
+                    'id' => (int)$ver['id'],
+                    'num' => (int)$ver['num'],
+                    'date' => (string)$ver['date'],
+                    'user' => (string)$ver['user'],
+                    'comment' => (string)($data['comment'] ?? ''),
+                    'name' => (string)($data['name'] ?? ''),
+                    'type' => $type,
+                    'params' => self::decodeParams($paramsRaw),
+                ],
+                'current' => $current,
+            ];
+    }
+
+    /**
+     * Преобразование FQN/кода типа в FQN класса блока
+     */
+    protected static function resolveItemClass(string $type): string
+    {
+        $type = trim($type);
+        if ($type === '') return '';
+        if (class_exists($type)) return $type;
+        return (string)(Items\Registry::resolveClass($type) ?? '');
+    }
+
+    /**
+     * Код типа блока (getTypeCode) из FQN/
+     */
+    protected static function blockTypeCode(string $type): string
+    {
+        $class = self::resolveItemClass($type);
+        return ($class !== '' && method_exists($class, 'getTypeCode')) ? (string)$class::getTypeCode() : $type;
+    }
+
+    protected static function decodeParams(string $paramsRaw): array
+    {
+        if ($paramsRaw === '') return [];
+        try {
+            $decoded = Json::decode($paramsRaw);
+            return is_array($decoded) ? $decoded : [];
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Данные версии для рендера страницы в режиме отката (GET awzEdtRollback={versionId}).
+     * НИЧЕГО не изменяет. Возвращает снимок страницы {id, num, date, user, comment, name}
+     * и блоки версии по порядку:
+     *  - существующий блок: параметры/контент из снимка блока на момент версии страницы
+     *    (VER_DATA.block_snapshots; легаси без индекса - последний снимок блока);
+     *  - удалённый блок: последний снимок блока (state=recreate - при откате будет пересоздан);
+     *  - блок без снимков: пропускается (state=missing).
+     * Параметр $pageId - ожидаемый id страницы: версия должна принадлежать этой странице.
+     * @return array {ok: bool, error?: string}
+     */
+    public static function previewDataForRender(int $versionId, int $pageId = 0): array
+    {
+        $ver = self::load((int)$versionId);
+        if (!$ver) {
+            return ['ok' => false, 'error' => 'Version not found'];
+        }
+        $itemId = (int)$ver['item_id'];
+        $data = is_array($ver['data'] ?? null) ? $ver['data'] : [];
+        if (!$itemId || (string)$ver['kind'] !== self::KIND_PAGE) {
+            return ['ok' => false, 'error' => 'Version is not a page version'];
+        }
+        if ($pageId > 0 && $pageId !== $itemId) {
+            return ['ok' => false, 'error' => 'Version does not belong to this page'];
+        }
+        $order = is_array($data['order'] ?? null) ? array_values(array_filter(array_map('intval', $data['order']))) : [];
+        $blocks = [];
+        foreach ($order as $blockId) {
+            // блок ещё существует - снимок на момент версии (актуальное состояние элемента не берём)
+            $blockRow = ItemBase::loadRow($blockId);
+            if ($blockRow) {
+                $snapIndex = (string)($data['block_snapshots'][(string)$blockId] ?? '');
+                $snapVer = $snapIndex !== '' ? self::load((int)$snapIndex) : null;
+                if (!$snapVer) {
+                    // легаси-версия без индекса снимков: последний снимок блока
+                    $snapVer = self::getLatestForItem($blockId, self::KIND_BLOCK);
+                }
+                $snapData = $snapVer && is_array($snapVer['data'] ?? null) ? $snapVer['data'] : null;
+                if ($snapData) {
+                    $blocks[] = ['id' => $blockId, 'state' => 'exists', 'data' => $snapData];
+                    continue;
+                }
+                // снимков блока нет - текущие данные элемента (как при откате: блок остаётся)
+                $props = is_array($blockRow['PROPERTIES'] ?? null) ? $blockRow['PROPERTIES'] : [];
+                $blocks[] = [
+                    'id' => $blockId,
+                    'state' => 'exists',
+                    'data' => [
+                        'name' => (string)($blockRow['NAME'] ?? ''),
+                        'type' => (string)($props['TYPE']['VALUE'] ?? ''),
+                        'params' => (string)($props['PARAMS']['~VALUE'] ?? ($props['PARAMS']['VALUE'] ?? '')),
+                        'access' => (string)($props['ACCESS']['~VALUE'] ?? ($props['ACCESS']['VALUE'] ?? '')),
+                        'content' => (string)($blockRow['~DETAIL_TEXT'] ?? $blockRow['DETAIL_TEXT'] ?? ''),
+                        'parent' => $itemId,
+                    ],
+                ];
+                continue;
+            }
+            // удалённый блок: при откате будет пересоздан из последнего снимка
+            $latest = self::getLatestForItem($blockId, self::KIND_BLOCK);
+            if ($latest && is_array($latest['data'] ?? null)) {
+                $blocks[] = ['id' => $blockId, 'state' => 'recreate', 'data' => $latest['data']];
+            } else {
+                $blocks[] = ['id' => $blockId, 'state' => 'missing', 'data' => null];
+            }
+        }
+        return [
+            'ok' => true,
+            'item_id' => $itemId,
+            'version' => [
+                'id' => (int)$ver['id'],
+                'num' => (int)$ver['num'],
+                'date' => (string)$ver['date'],
+                'user' => (string)$ver['user'],
+                'comment' => (string)($data['comment'] ?? ''),
+                'name' => (string)($data['name'] ?? ''),
+                'order' => $order,
+            ],
+            'blocks' => $blocks,
+        ];
+    }
+
+    /**
+     * Рендер блока из снимка через штатный компонент awz:editor.landingblock
+     * (с разметкой обёртки .awz-editor-block, data-prop, data-editable=N — только просмотр).
+     * Права не проверяются: предпросмотр показывает внешний вид версии.
+     * @param array $data снимок блока (type, params, content, access, parent, name)
+     * @param int $blockId исходный id блока (0 для отсутствующего - без привязки к файлам)
+     * @param bool $editable true - контролы блока активны (только если право редактирования есть)
+     */
+    public static function renderBlockFromData(array $data, int $blockId, bool $editable = false): string
+    {
+        global $APPLICATION;
+        $type = trim((string)($data['type'] ?? ''));
+        $class = self::resolveItemClass($type);
+        if ($class === '') return '';
+        $item = ItemBase::buildFromData($data, $blockId, $class);
+        if (!$item) return '';
+        ob_start();
+        $APPLICATION->IncludeComponent(
+            'awz:editor.landingblock',
+            '',
+            [
+                'IBLOCK_ID' => Iblock::getIblockId(),
+                'ELEMENT_ID' => $blockId,
+                'TYPE' => $item::getTypeCode(),
+                'PARAMS' => $item->getParams(),
+                'ITEM_NAME' => $item->getName(),
+                'ITEM_OVERRIDE' => $item,
+                'PREVIEW_ONLY' => !$editable ? 'Y' : 'N',
+            ],
+            false,
+            ['HIDE_ICONS' => 'Y']
+        );
+        return (string)ob_get_clean();
+    }
+
+    /**
+     * HTML блока из снимка (параметры/контент версии) без записи в БД (для предпросмотра)
+     */
+    public static function renderBlockHtmlFromData(array $data, string $class): string
+    {
+        if ($class === '' || !class_exists($class)) return '';
+        try {
+            $item = $class::load((int)($data['item_id'] ?? 0));
+        } catch (\Throwable $e) {
+            $item = null;
+        }
+        if (!$item) {
+            // для удалённого блока создаём временный объект без сохранения в БД (только параметры)
+            try {
+                $item = new $class();
+            } catch (\Throwable $e) {
+                return '';
+            }
+        }
+        try {
+            $params = self::decodeParams((string)($data['params'] ?? ''));
+            $item->setParams($params);
+            $content = (string)($data['content'] ?? '');
+            if ($content !== '' && method_exists($item, 'setContent')) {
+                $item->setContent($content);
+            }
+            $item->sbApplyStyleSets();
+            $contentHtml = $item->getViewHtml();
+            $wrapCls = $item->handlesWrapClass() ? '' : trim((string)($params['WRAP_CLASS'] ?? ''));
+            $wrapBg = $item->handlesWrapClass() ? '' : trim((string)($params['WRAP_BG'] ?? ''));
+            if ($wrapCls !== '' || $wrapBg !== '') {
+                $contentHtml = '<div class="awz-editor-text'.($wrapCls !== '' ? ' '.htmlspecialcharsbx($wrapCls) : '').'"'.($wrapBg !== '' ? ' style="background:'.htmlspecialcharsbx($wrapBg).'"' : '').'>'.$contentHtml.'</div>';
+            }
+            $blockCls = trim((string)($params['BLOCK_CLASS'] ?? ''));
+            $blockBg = trim((string)($params['BG'] ?? ''));
+            $itemId = method_exists($item, 'getId') ? (int)$item->getId() : 0;
+            $typeCode = method_exists($item, 'getTypeCode') ? (string)$item::getTypeCode() : '';
+            return '<div class="awz-editor-block'.($blockCls !== '' ? ' '.htmlspecialcharsbx($blockCls) : '').'"'
+                .($itemId > 0 ? ' data-block-id="'.$itemId.'"' : '')
+                .' data-block-type="'.htmlspecialcharsbx($typeCode).'" data-awz-type="'.htmlspecialcharsbx($typeCode).'"'
+                .($itemId > 0 ? ' data-awz-id="'.$itemId.'"' : '')
+                .($blockBg !== '' ? ' style="background:'.htmlspecialcharsbx($blockBg).'"' : '').'>'
+                .$contentHtml.'</div>';
+        } catch (\Throwable $e) {
+            Logger::warning('Versions::renderBlockHtmlFromData: ошибка рендера', [
+                'type' => $class,
+                'error' => $e->getMessage(),
+                'file' => $e->getFile().':'.$e->getLine(),
+            ]);
+            return '';
+        }
+    }
+
+    /**
+     * Текущее состояние элемента (то, что сохранит снимок «перед откатом»)
+     */
+    public static function snapshotState(int $itemId, string $kind = ''): array
+    {
+        $row = ItemBase::loadRow((int)$itemId);
+        if (!$row) return [];
+        $props = is_array($row['PROPERTIES'] ?? null) ? $row['PROPERTIES'] : [];
+        $paramsRaw = (string)($props['PARAMS']['~VALUE'] ?? ($props['PARAMS']['VALUE'] ?? ''));
+        $result = [
+            'name' => (string)($row['NAME'] ?? ''),
+            'order' => $kind === self::KIND_BLOCK ? [] : self::decodeOrder($paramsRaw),
+        ];
+        if ($kind === self::KIND_BLOCK) {
+            $result['params'] = $paramsRaw;
+        }
+        return $result;
     }
 
     protected static function canGlobalRollback(int $userId): bool

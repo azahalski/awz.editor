@@ -48,7 +48,6 @@ $applyDefaults = function () use ($module_id) {
         'DAILY' => Option::get($module_id, 'VERSION_DAILY', '7'),
         'WEEKLY' => Option::get($module_id, 'VERSION_WEEKLY', '4'),
         'MONTHLY' => Option::get($module_id, 'VERSION_MONTHLY', '3'),
-        'TOOLBAR_FIXED' => Option::get($module_id, 'PAGE_TOOLBAR_FIXED', 'Y') === 'Y',
     ];
 };
 
@@ -65,7 +64,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && check_bitrix_sessid() && ($USER->Is
     Option::set($module_id, 'VERSION_DAILY', (string)$daily);
     Option::set($module_id, 'VERSION_WEEKLY', (string)$weekly);
     Option::set($module_id, 'VERSION_MONTHLY', (string)$monthly);
-    Option::set($module_id, 'PAGE_TOOLBAR_FIXED', isset($_POST['PAGE_TOOLBAR_FIXED']) ? 'Y' : 'N');
     $saved = true;
 }
 
@@ -127,11 +125,6 @@ require_once($_SERVER['DOCUMENT_ROOT'].'/bitrix/modules/main/include/prolog_admi
         <td><label for="awzVerMonthly"><b><?=Loc::getMessage('AWZ_EDITOR_OPT_MONTHLY')?></b></label>
             <div class="descr"><?=Loc::getMessage('AWZ_EDITOR_OPT_MONTHLY_DESCR')?></div></td>
         <td><input type="number" id="awzVerMonthly" name="VERSION_MONTHLY" min="0" value="<?=htmlspecialcharsbx((string)$fields['MONTHLY'])?>" class="typeinput" size="5"></td>
-    </tr>
-    <tr>
-        <td><label for="awzToolbarFixed"><b><?=Loc::getMessage('AWZ_EDITOR_OPT_TOOLBAR_FIXED')?></b></label>
-            <div class="descr"><?=Loc::getMessage('AWZ_EDITOR_OPT_TOOLBAR_FIXED_DESCR')?></div></td>
-        <td><input type="checkbox" id="awzToolbarFixed" name="PAGE_TOOLBAR_FIXED" value="Y"<?=$fields['TOOLBAR_FIXED'] ? ' checked' : ''?>></td>
     </tr>
     <tr>
         <td colspan="2" class="descr">

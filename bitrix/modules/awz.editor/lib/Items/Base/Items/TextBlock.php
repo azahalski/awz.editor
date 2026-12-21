@@ -27,6 +27,12 @@ class TextBlock extends ItemBase
         return 'Блок с текстовым контентом';
     }
 
+    /** У заголовка есть выбор тега (TITLE_TAG) */
+    protected function useTitleTag(): bool
+    {
+        return true;
+    }
+
     /**
      * SVG-схема блока для палитры выбора
      */
@@ -55,6 +61,15 @@ class TextBlock extends ItemBase
   <!-- сетка GRID/GRID_W/ORDER/GAP: колонки col-{bp}-{n}/order-{bp}-{n} + gap классы вокруг полей -->
 </div>
 HTML;
+    }
+
+    /** Пресет: заголовок и текст по умолчанию (детальный текст) */
+    public static function getPreset(): array
+    {
+        return [
+            'params' => ['TITLE' => 'Заголовок блока'],
+            'content' => '<p>Текст блока. Замените на свой — кликом по тексту на странице или в настройках блока.</p>',
+        ];
     }
 
     public static function getSettingsConfig(): array

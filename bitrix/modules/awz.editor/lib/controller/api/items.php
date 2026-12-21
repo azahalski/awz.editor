@@ -19,6 +19,7 @@ trait Items
             'itemLoad' => ['prefilters' => []],
             'itemRender' => ['prefilters' => []],
             'itemSave' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
+            'itemPatch' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
             'itemDelete' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
             'itemMove' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
             'itemsSave' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
@@ -165,7 +166,7 @@ trait Items
             return null;
         }
         if (!$item->canView()) {
-            $this->errorCollection[] = new \Bitrix\Main\Error('Access denied');
+            $this->errorCollection[] = new \Bitrix\Main\Error($this->canViewDiagnostics($item));
             return null;
         }
         // разметка обертки повторяет шаблон editor.landingblock
@@ -185,6 +186,27 @@ trait Items
             .$content
             .'</div>';
         return ['id' => $item->getId(), 'html' => $html, 'editable' => $item->canEdit() ? 'Y' : 'N'];
+    }
+
+    /**
+     * Диагностика отказа canView() — текст для ошибки itemRender/itemLoad
+     * (почему не пустило: нет прав модуля у роли/гость, пустой ACCESS блока и т.п.)
+     */
+    protected function canViewDiagnostics(Item $item): string
+    {
+        try {
+            $userId = (int)(\Bitrix\Main\Engine\CurrentUser::get()?->getId() ?? 0);
+            $roles = \Awz\Editor\Access\AccessController::hasAnyRights() ? 'настроены' : 'ОТСУТСТВУЮТ (таблица ролей пуста — просмотр по умолчанию отключён)';
+            $itemViewAll = $userId > 0 && \Awz\Editor\Access\AccessController::isItemViewAll() ? 'Y' : 'N';
+            $itemJson = Json::encode($item->getAccess());
+            return 'Access denied: user='.$userId
+                .'; права модуля '.$roles
+                .'; общее право MODULE_ITEM_VIEW='.$itemViewAll
+                .'; ACCESS блока='.$itemJson
+                .' (роль должна иметь право «Просмотр всех блоков» или явный view в ACCESS блока; для гостя — роль с привязкой к группе G2)';
+        } catch (\Throwable $e) {
+            return 'Access denied';
+        }
     }
 
     /** Сохранение блока (имя, параметры, раздел инфоблока) */
@@ -278,6 +300,97 @@ trait Items
         return ['id' => $id, 'viewHtml' => $item->getViewHtml(), 'fileError' => $fileError !== '' ? 'Y' : 'N'];
     }
 
+    /**
+     * Быстрое изменение части настроек блока (inline-редактирование текста на сайте):
+     * присылаются только изменённые параметры (MERGE), остальные сохраняются.
+     * content - новое значение текста блока (CONTENT в DETAIL_TEXT); textType - тип
+     * контента html|text (отдельный параметр, в PARAMS не попадает); params[PROP] -
+     * остальные поля блока (TITLE/SUBTITLE/BUTTON_TEXT/...).
+     */
+    public function itemPatchAction(int $id = 0, array $params = [], string $content = '', string $textType = ''): ?array
+    {
+        $item = Item::load($id);
+        if (!$item) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Not found');
+            return null;
+        }
+        if (!$item->canEdit()) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Access denied');
+            return null;
+        }
+        // textType - тип контента: 'text' (обычный текст, переносы строк сохраняются)
+        // или 'html' (визуальный редактор, по умолчанию). Может прийти отдельным полем
+        // либо внутри params (легаси)
+        $rawTextType = strtolower(trim($textType !== '' ? $textType : (string)($params['TEXT_TYPE'] ?? '')));
+        $contentType = $rawTextType === 'text' ? 'text' : 'html';
+        unset($params['TEXT_TYPE']);
+        // текстовые поля блока, которые хранятся в DETAIL_TEXT: CONTENT (и DETAIL_TEXT_TYPE)
+        // - реальное поле контента: есть в конфиге блока, либо пришли content/textType
+        $hasContentField = isset($item->getPropFieldConfig()['CONTENT']) || $content !== '' || $rawTextType !== '';
+        if ($hasContentField) {
+            // сохраняем CONTENT всегда, когда адресованы тексту контента - включая
+            // пустую строку (очистка описания): DETAIL_TEXT='' (см. save())
+            $params['CONTENT'] = $content;
+        } elseif ($content !== '' || $rawTextType !== '') {
+            // легаси-вызов с content для блока без поля CONTENT - не теряем текст
+            $params['CONTENT'] = $content;
+        }
+        if ($params !== []) {
+            $merged = $item->getParams();
+            foreach ($params as $code => $value) {
+                $code = (string)$code;
+                if ($code === '') continue;
+                if (is_string($value) && preg_match('/^\{.*\}$/s', trim($value))) {
+                    try {
+                        $decoded = \Bitrix\Main\Web\Json::decode($value);
+                        if (is_array($decoded)) $value = \Bitrix\Main\Web\Json::encode($decoded);
+                    } catch (\Throwable $e) {}
+                }
+                if ((string)$value === '') {
+                    unset($merged[$code]);
+                } else {
+                    $merged[$code] = $value;
+                }
+            }
+            $item->setParams($merged);
+        }
+        if (!$item->save()) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Save error'.(Item::$lastError ? ': '.Item::$lastError : ''));
+            return null;
+        }
+        // тип детального текста по запросу (text - переносы строк, html - редактор)
+        // textType появится после типа контента - определяем тип явно при сохранении CONTENT;
+        // сохраняем также пустой CONTENT (очистка описания) - DETAIL_TEXT = ''
+        if (array_key_exists('CONTENT', $params)) {
+            $rawType = strtolower((string)($item->getRaw()['DETAIL_TEXT_TYPE'] ?? 'html'));
+            if ($rawType !== $contentType) {
+                try {
+                    $el = new \CIBlockElement();
+                    $el->Update($id, ['DETAIL_TEXT_TYPE' => $contentType], false, false, true);
+                    Item::clearCache($id);
+                    $item = Item::load($id) ?: $item;
+                } catch (\Throwable $e) {}
+            }
+        }
+        // обертка блока как в itemRenderAction (шаблон editor.landingblock):
+        // иначе JS-обновление блока на странице потеряет обертку/классы
+        $blockCls = trim((string)$item->getParam('BLOCK_CLASS', ''));
+        $blockBg = trim((string)$item->getParam('BG', ''));
+        $blockStyle = $blockBg !== '' ? ' style="background:'.htmlspecialcharsbx($blockBg).'"' : '';
+        $wrapCls = $item->handlesWrapClass() ? '' : trim((string)$item->getParam('WRAP_CLASS', ''));
+        $wrapBg = $item->handlesWrapClass() ? '' : trim((string)$item->getParam('WRAP_BG', ''));
+        $content = $item->getViewHtml();
+        if ($wrapCls !== '' || $wrapBg !== '') {
+            $content = '<div class="awz-editor-text'.($wrapCls !== '' ? ' '.htmlspecialcharsbx($wrapCls) : '').'"'.($wrapBg !== '' ? ' style="background:'.htmlspecialcharsbx($wrapBg).'"' : '').'>'.$content.'</div>';
+        }
+        $html = '<div class="awz-editor-block'.($blockCls !== '' ? ' '.htmlspecialcharsbx($blockCls) : '').'" data-block-id="'.$item->getId().'"'
+            .' data-block-type="'.htmlspecialcharsbx($item::getTypeCode()).'"'
+            .' data-editable="'.($item->canEdit() ? 'Y' : 'N').'"'.$blockStyle.'>'
+            .$content
+            .'</div>';
+        return ['id' => $id, 'viewHtml' => $html, 'params' => $item->getParams()];
+    }
+
     /** Сохранение прав доступа блока по ролям (JSON в элементе ИБ) */
     public function rightsSaveAction(int $id = 0, array $access = []): ?array
     {
@@ -290,15 +403,30 @@ trait Items
             $this->errorCollection[] = new \Bitrix\Main\Error('Not found');
             return null;
         }
-        // нормализация: только известные ключи ролей и только Y/''
+        // нормализация: только известные ключи ролей и только Y/'';
+        // глобально активные права роли заблокированы - принудительно 'Y';
+        // роль «Гость»: только право «просмотр» (Y/N), остальные запрещены
+        $globalRights = $this->getItemGlobalRightsByRole();
         $clean = [];
         foreach ($item->getAccessMatrix() as $roleKey => $row) {
             if (!empty($row['obsolete'])) continue;
+            if (\Awz\Editor\PageRights::isGuestRole((string)$roleKey)) {
+                // роль «Гость»: право на просмотр можно включить/выключить
+                // (явное "N" отключает глобальный просмотр), остальные - нет
+                $clean[$roleKey] = [
+                    'view' => (string)($access[$roleKey]['view'] ?? '') === 'N' ? 'N' : 'Y',
+                    'edit' => '',
+                    'delete' => '',
+                    'rollback' => '',
+                ];
+                continue;
+            }
+            $roleGlobal = $globalRights[(string)$roleKey] ?? [];
             $clean[$roleKey] = [
-                'view' => (string)($access[$roleKey]['view'] ?? '') === 'Y' ? 'Y' : '',
-                'edit' => (string)($access[$roleKey]['edit'] ?? '') === 'Y' ? 'Y' : '',
-                'delete' => (string)($access[$roleKey]['delete'] ?? '') === 'Y' ? 'Y' : '',
-                'rollback' => (string)($access[$roleKey]['rollback'] ?? '') === 'Y' ? 'Y' : '',
+                'view' => !empty($roleGlobal['view']) || (string)($access[$roleKey]['view'] ?? '') === 'Y' ? 'Y' : '',
+                'edit' => !empty($roleGlobal['edit']) || (string)($access[$roleKey]['edit'] ?? '') === 'Y' ? 'Y' : '',
+                'delete' => !empty($roleGlobal['delete']) || (string)($access[$roleKey]['delete'] ?? '') === 'Y' ? 'Y' : '',
+                'rollback' => !empty($roleGlobal['rollback']) || (string)($access[$roleKey]['rollback'] ?? '') === 'Y' ? 'Y' : '',
             ];
         }
         $item->setAccess($clean);
@@ -310,10 +438,11 @@ trait Items
     }
 
     /**
-     * Матрица прав блока для попапа иконки: роли + эффективные флаги
-     * (право роли, общие права MODULE_ITEM_VIEW/EDIT/DELETE или дефолт:
-     * view - только явно разрешённый роли или по общему праву,
-     * edit/delete - автору и тем, у кого MODULE_SETT_EDIT).
+     * Матрица прав блока для попапа иконки: роли + эффективные флаги.
+     * Локальные права блока (ACCESS) переопределяют общие права роли
+     * (MODULE_ITEM_VIEW/EDIT/DELETE/ROLLBACK): явное значение в ACCESS блока
+     * решающее, глобальное право - подсказка/дефолт при отсутствии локального.
+     * Роль «Гость»: только просмотр.
      */
     public function rightsGetAction(int $id = 0): ?array
     {
@@ -332,12 +461,36 @@ trait Items
         $globalRights = $this->getItemGlobalRightsByRole();
         $rows = [];
         foreach ($item->getAccessMatrix() as $roleKey => $row) {
-        // дефолт (пусто в JSON): view - запрещён (может быть отключён в блоке), edit/delete - MODULE_SETT_EDIT или автор
-        $g = $globalRights[$roleKey] ?? [];
-            $effView = ($g['view'] ?? false) || $row['view'] === 'Y';
-            $effEdit = ($g['edit'] ?? false) || $row['edit'] === 'Y' || ($row['edit'] === '' && $canEditSettings) || ($row['edit'] === '' && $authorId === $userId);
-            $effDelete = ($g['delete'] ?? false) || $row['delete'] === 'Y' || ($row['delete'] === '' && $canEditSettings) || ($row['delete'] === '' && $authorId === $userId);
-            $effRollback = ($g['rollback'] ?? false) || $row['rollback'] === 'Y' || ($row['rollback'] === '' && $canEditSettings) || ($row['rollback'] === '' && $authorId === $userId);
+            $g = $globalRights[$roleKey] ?? [];
+            $isGuest = \Awz\Editor\PageRights::isGuestRole((string)$roleKey);
+            // дефолт (пусто/не задано в ACCESS блока): действует глобальное право
+            // роли, а без него - дефолт блока (view - запрещён, edit/delete/rollback -
+            // MODULE_SETT_EDIT или автор). Явное "Y"/"N" в ACCESS блока решает.
+            $eff = [];
+            foreach (['view', 'edit', 'delete', 'rollback'] as $right) {
+                if ($isGuest) {
+                    // гость: только просмотр (явное "N" в ACCESS блока отключает его)
+                    $eff[$right] = $right === 'view'
+                        && (string)($row[$right] ?? '') !== 'N';
+                    continue;
+                }
+                $local = (string)($row[$right] ?? '');
+                if ($local === 'Y') {
+                    $eff[$right] = true;
+                } elseif ($local === 'N') {
+                    $eff[$right] = false;
+                } elseif (!empty($g[$right])) {
+                    $eff[$right] = true;
+                } elseif ($right === 'view') {
+                    $eff[$right] = false;
+                } else {
+                    $eff[$right] = $canEditSettings || $authorId === $userId;
+                }
+            }
+            $effView = $eff['view'];
+            $effEdit = $eff['edit'];
+            $effDelete = $eff['delete'];
+            $effRollback = $eff['rollback'];
             $rows[] = [
                 'role' => $roleKey,
                 'obsolete' => !empty($row['obsolete']) ? 'Y' : 'N',
@@ -419,13 +572,38 @@ trait Items
             $this->errorCollection[] = new \Bitrix\Main\Error('Not found');
             return null;
         }
+        // нормализация: только известные роли; глобально активные права роли
+        // (view/delete/add/sort/rollback) принудительно 'Y' - заблокированы для правки;
+        // роль «Гость»: только право «просмотр» (Y/N), остальные запрещены
+        $globalRights = \Awz\Editor\PageRights::getGlobalRoleRights();
+        $clean = [];
+        foreach (\Awz\Editor\PageRights::getRoles() as $roleKey => $roleId) {
+            if (\Awz\Editor\PageRights::isGuestRole((string)$roleKey)) {
+                $clean[$roleKey] = [
+                    'view' => (string)($access[$roleKey]['view'] ?? '') === 'N' ? 'N' : 'Y',
+                    'delete' => '',
+                    'add' => '',
+                    'sort' => '',
+                    'rollback' => '',
+                ];
+                continue;
+            }
+            $roleGlobal = $globalRights[(string)$roleKey] ?? [];
+            $clean[$roleKey] = [
+                'view' => !empty($roleGlobal['view']) || (string)($access[$roleKey]['view'] ?? '') === 'Y' ? 'Y' : '',
+                'delete' => !empty($roleGlobal['delete']) || (string)($access[$roleKey]['delete'] ?? '') === 'Y' ? 'Y' : '',
+                'add' => !empty($roleGlobal['add']) || (string)($access[$roleKey]['add'] ?? '') === 'Y' ? 'Y' : '',
+                'sort' => !empty($roleGlobal['sort']) || (string)($access[$roleKey]['sort'] ?? '') === 'Y' ? 'Y' : '',
+                'rollback' => !empty($roleGlobal['rollback']) || (string)($access[$roleKey]['rollback'] ?? '') === 'Y' ? 'Y' : '',
+            ];
+        }
         // версионность: снимок страницы до изменения прав
         \Awz\Editor\Versions::snapshot($id, \Awz\Editor\Versions::KIND_PAGE, 'изменение прав страницы');
-        if (!\Awz\Editor\PageRights::savePageAccess($id, $access)) {
+        if (!\Awz\Editor\PageRights::savePageAccess($id, $clean)) {
             $this->errorCollection[] = new \Bitrix\Main\Error('Save error');
             return null;
         }
-        return ['id' => $id, 'access' => \Awz\Editor\PageRights::normalize($access)];
+        return ['id' => $id, 'access' => $clean];
     }
 
     /** Удаление блока (с проверкой права страницы «удаление блоков») */

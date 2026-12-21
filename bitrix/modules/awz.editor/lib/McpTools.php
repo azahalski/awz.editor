@@ -50,7 +50,7 @@ class McpTools
             foreach ($ref->getParameters() as $param) {
                 $name = $param->getName();
                 if (array_key_exists($name, $args)) {
-                    $callArgs[] = $args[$name];
+                    $callArgs[] = self::castArg($param, $args[$name]);
                 } elseif ($param->isDefaultValueAvailable()) {
                     $callArgs[] = $param->getDefaultValue();
                 } else {
@@ -73,6 +73,36 @@ class McpTools
             $result['isError'] = true;
             return $result;
         }
+    }
+
+    /**
+     * Приведение аргумента к типу экшена: MCP-передача даёт строки/JSON,
+     * а экшены ждут массивы (params/access/items/list) и числа.
+     */
+    protected static function castArg(\ReflectionParameter $param, $value)
+    {
+        $type = $param->getType();
+        $typeName = ($type instanceof \ReflectionNamedType) ? $type->getName() : '';
+        if ($typeName === 'array' && !is_array($value)) {
+            if (is_string($value)) {
+                try {
+                    $decoded = \Bitrix\Main\Web\Json::decode($value);
+                    if (is_array($decoded)) return $decoded;
+                } catch (\Throwable $e) {
+                }
+                // легаси-формат: "1,2,3"
+                $list = array_filter(array_map('intval', explode(',', $value)), static function ($v) { return $v > 0; });
+                if (count($list)) return $list;
+            }
+            return [];
+        }
+        if ($typeName === 'int' && is_string($value) && $value !== '' && is_numeric($value)) {
+            return (int)$value;
+        }
+        if ($typeName === 'bool' && is_string($value)) {
+            return in_array(strtolower($value), ['y', 'yes', 'true', '1'], true);
+        }
+        return $value;
     }
 
     /** awz.bxorm::onBuildMcpTools — объявление инструментов editor_api / editor_docs */

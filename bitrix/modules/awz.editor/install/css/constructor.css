@@ -68,9 +68,57 @@
 .awz-st button{width:18px;height:18px;line-height:1;border:0;background:#eef2f7;border-radius:50%;cursor:pointer;font:12px/18px -apple-system,Segoe UI,Arial,sans-serif;color:#333;padding:0}
 .awz-st button:hover{background:#dce4ee}
 .awz-st-val,.awz-sb-cur{min-width:16px;text-align:center;font:11px -apple-system,Segoe UI,Arial,sans-serif;color:#333}
+/* ===== Единый контрол «− [значение ▾] +» (data-kind="control-r", ItemBase::sbControlHtml): =====
+   структура: <span class="awz-sb awz-ctl [awz-quick-ctl|awz-ctl-side]" data-kind="control-r"
+                    data-items='[{"v":"","n":"—"},...]' data-empty="—" [data-model="cascade|side|key|plain"]
+                    [data-key="t"] [data-bp="def"] [data-raw="..."] data-field="CODE">
+                <span class="awz-sb-label">Подпись</span>           (в панели «Стили», необязательно)
+                <span class="awz-ctl-icon">иконка/стрелка</span>   (необязательно)
+                <span class="awz-ctl-st awz-st">
+                  <button class="awz-ctl-minus" data-minus>−</button>
+                  <span class="awz-ctl-cur" data-ctl-label>значение ▾</span>
+                  <button class="awz-ctl-plus" data-plus>+</button>
+                </span>
+                <input type="hidden" data-field="CODE" value="...">  (в панели быстрых стилей - без input)
+              </span>
+   Клик по [data-ctl-label] открывает список всех значений (.awz-ctl-menu/.awz-ctl-item). */
+.awz-ctl{display:inline-flex;align-items:center;gap:4px}
+.awz-ctl .awz-ctl-icon{display:inline-flex;align-items:center;color:#5a6676;flex:0 0 auto}
+.awz-ctl .awz-ctl-st{display:inline-flex;align-items:center;gap:1px;padding:1px 3px}
+.awz-ctl .awz-ctl-cur{position:relative;min-width:14px;padding:0 2px;border:0;background:transparent;border-radius:5px;cursor:pointer;white-space:nowrap;font:11px -apple-system,Segoe UI,Arial,sans-serif;color:#2f4f73;text-align:center}
+.awz-ctl .awz-ctl-cur::after{content:"";display:inline-block;margin-left:2px;border:3px solid transparent;border-top-color:#8a97a6;vertical-align:1px}
+.awz-ctl .awz-ctl-cur:hover{background:#eef2f6}
+.awz-ctl .awz-ctl-cur.is-empty{color:#98a1ad}
+.awz-ctl .awz-ctl-menu{position:absolute;top:calc(100% + 3px);left:0;z-index:70;display:flex;flex-direction:column;min-width:64px;max-height:220px;overflow:auto;padding:3px;background:#fff;border:1px solid #c9d4e0;border-radius:6px;box-shadow:0 4px 16px rgba(20,35,55,.16);box-sizing:border-box}
+.awz-ctl.awz-ctl-side .awz-ctl-menu{top:auto;bottom:calc(100% + 2px);left:0}
+.awz-ctl .awz-ctl-item{padding:3px 9px;border:0;border-radius:4px;background:#fff;cursor:pointer;font:11px/1.35 -apple-system,Segoe UI,Arial,sans-serif;color:#22303f;text-align:left;white-space:nowrap}
+.awz-ctl .awz-ctl-item:hover{background:#e8f1fb}
+.awz-ctl .awz-ctl-item.active{background:#2f6db5;color:#fff}
+.awz-sb.awz-ctl{position:relative}
+/* ввод произвольного значения в списке control-r (data-ctl-input) */
+.awz-ctl .awz-ctl-menu-inrow{display:flex;gap:3px;align-items:center;padding:3px;margin-top:2px;border-top:1px solid #e3e9f0}
+.awz-ctl .awz-ctl-menu-inp{flex:1;min-width:110px;width:130px;height:22px;padding:0 5px;font:11px -apple-system,Segoe UI,Arial,sans-serif;color:#333;border:1px solid #c9d4e0;border-radius:4px;box-sizing:border-box}
+.awz-ctl .awz-ctl-menu-inp:focus{border-color:#2f6db5;outline:none}
+.awz-ctl .awz-ctl-menu-ok{flex:0 0 auto;height:22px;padding:0 8px;border:1px solid #2f6db5;border-radius:4px;background:#2f6db5;color:#fff;font:11px/20px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer}
+.awz-ctl .awz-ctl-menu-ok:hover{background:#265c9b;border-color:#265c9b}
+/* строка «Шрифт:» в панели «Стили»: параметры контролами-списками без подписей */
+.awz-sb-fontrow{flex-wrap:wrap;row-gap:4px;align-items:center}
+.awz-sb-fontrow .awz-sb-fonttitle{align-self:center;font-weight:600;color:#3b4652;white-space:nowrap}
+.awz-ctl .awz-ctl-b{font-weight:700;font-size:12px;color:#5a6676}
+.awz-ctl .awz-ctl-i{font-style:italic;font-family:Georgia,'Times New Roman',serif;font-size:13px;color:#5a6676}
+.awz-ctl .awz-ctl-aa{font-size:10px;letter-spacing:.5px;color:#5a6676}
+.awz-ctl .awz-ctl-tag{font-weight:700;font-size:11px;color:#5a6676}
+/* бокс отступов: стороны «− [значение ▾] +» */
+.awz-ctl-box .awz-ctl-side{display:inline-flex;align-items:center;gap:2px;margin:0;position:relative}
+.awz-ctl-box .awz-ctl-side .awz-ctl-cur{min-width:22px}
+.awz-sb-box-all{display:flex;justify-content:center;margin-top:3px}
 .awz-lay-row{margin-bottom:3px}
 .awz-sb-bg{width:160px;padding:3px 8px;border:1px solid #d5dbe3;border-radius:5px;font:11px -apple-system,Segoe UI,Arial,sans-serif;color:#333}
 .awz-sb-color{width:80px;padding:3px 6px;border:1px solid #d5dbe3;border-radius:5px;font:11px -apple-system,Segoe UI,Arial,sans-serif;color:#333}
+/* цвет текста в строке «Шрифт:»: input + кнопка-образец (пикер BX.ColorPicker) */
+.awz-sb-colorwrap{display:inline-flex;align-items:center;gap:3px}
+.awz-color-btn{flex:0 0 22px;width:22px;height:22px;padding:0;border:1px solid #c9d4e0;border-radius:4px;cursor:pointer;background:transparent;background-clip:padding-box}
+.awz-color-btn:hover{border-color:#2f6db5}
 .awz-sb-class{width:150px;padding:3px 8px;border:1px solid #d5dbe3;border-radius:5px;font:11px/18px -apple-system,Segoe UI,Arial,sans-serif;font-weight:700;color:#2f6db5}
 .awz-lay-name{min-width:110px;color:#98a1ad;font-size:11px}
 .awz-field-wrap{margin-bottom:16px}

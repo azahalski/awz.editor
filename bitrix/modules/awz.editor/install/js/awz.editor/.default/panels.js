@@ -2,6 +2,145 @@
 (function(){
 'use strict';
 function sbJson(s){ try{ var v=JSON.parse(s||"{}"); return (v && typeof v==="object")?v:{}; }catch(e){ return {}; } }
+/**
+ * Виджеты панели быстрых стилей inline-редактора (самодостаточные, без input[data-field]):
+ * состояние - в data-raw корня (уже сохранённые значения блока), выбранное в панели -
+ * в data-value + data-changed="1"; живое переключение классов обёртки поля и сохранение
+ * (itemPatch) делает site-editor.js (applyInlineQuickField / quickPatchParams).
+ * Виды: seg-r (кнопки-сегменты), size-r (тогглы по ключам), control-r («− [значение ▾] +»).
+ */
+function initQuickRawWidget(w, kind){
+  var field = w.getAttribute("data-field") || "";
+  if (!field){
+    var fi = w.querySelector ? w.querySelector("input.awz-editor-input[data-field]") : null;
+    if (fi) field = fi.getAttribute("data-field") || "";
+  }
+  var saved = w.getAttribute("data-raw") || "";
+  if (saved.charAt(0) === "{"){
+    // каскадный JSON {def,sm,md,lg,xl} - берем последнее заданное значение (как sbFieldFontValue)
+    var sj = sbJson(saved);
+    var sv = "";
+    SB_BPS.forEach(function(bp){ var c = sj[bp]; if (typeof c === "string" && c !== "") sv = c; });
+    saved = sv;
+  }
+  var current = function(){
+    return w.hasAttribute("data-value") ? (w.getAttribute("data-value") || "") : saved;
+  };
+  var store = function(v){
+    w.setAttribute("data-value", v == null ? "" : String(v));
+    w.setAttribute("data-changed", "1");
+    if (typeof w.awzLiveApply === "function") w.awzLiveApply(String(v == null ? "" : v), field);
+    document.dispatchEvent(new CustomEvent("awz-sb-bp"));
+  };
+  if (kind === "seg-r" || kind === "size-r"){
+    var draw = function(){
+      var v = String(current());
+      w.querySelectorAll("[data-val]").forEach(function(b){
+        var key = b.getAttribute("data-key") || "";
+        var bv = b.getAttribute("data-val") || "";
+        if (kind === "size-r"){
+          // value - JSON {h:"h100",w:"w100"} (тогглы 100%)
+          var st = {};
+          try { st = JSON.parse(v || "{}") || {}; } catch(e) { st = {}; }
+          b.classList.toggle("active", !!key && String(st[key] || "") === bv);
+        } else {
+          b.classList.toggle("active", bv === v);
+        }
+      });
+    };
+    w.awzSetValue = function(v){ store(v); draw(); };
+    w.awzReset = function(){ w.removeAttribute("data-value"); w.removeAttribute("data-changed"); draw(); };
+    document.addEventListener("awz-sb-bp", draw);
+    w.sbAct = function(b){
+      if (!b) return;
+      var key = b.getAttribute("data-key") || "";
+      var bv = b.getAttribute("data-val") || "";
+      if (kind === "size-r"){
+        var st = {};
+        try { st = JSON.parse(String(current()) || "{}") || {}; } catch(e) { st = {}; }
+        st[key] = String(st[key] || "") === bv ? "" : bv;
+        store(JSON.stringify(st));
+      } else {
+        // повторный клик по активной кнопке - снять выбор (пусто = по умолчанию)
+        store(String(current()) === bv ? "" : bv);
+      }
+      draw();
+    };
+    draw();
+    return;
+  }
+  if (kind === "control-r"){
+    var cempty = w.getAttribute("data-empty");
+    if (cempty === null) cempty = "\u2014";
+    var citems = [];
+    try { citems = JSON.parse(w.getAttribute("data-items") || "[]"); } catch(e) { citems = []; }
+    if (!Array.isArray(citems)) citems = [];
+    var clabel = w.querySelector("[data-ctl-label]") || w.querySelector(".awz-sb-cur") || w.querySelector(".awz-st-val");
+    var cindex = function(v){
+      for (var i = 0; i < citems.length; i++){ if (String(citems[i].v) === String(v)) return i; }
+      return -1;
+    };
+    var cdraw = function(){
+      var v = String(current());
+      var i = cindex(v);
+      if (!clabel) return;
+      clabel.textContent = (v === "") ? cempty : (i >= 0 && citems[i].n !== "" && citems[i].n !== null && citems[i].n !== undefined ? citems[i].n : v);
+      clabel.classList.toggle("is-empty", v === "");
+    };
+    var cstep = function(delta){
+      if (!citems.length) return;
+      var i = cindex(String(current()));
+      var ni;
+      if (i < 0) ni = delta > 0 ? 0 : citems.length - 1;
+      else ni = (i + delta + citems.length) % citems.length;
+      store(citems[ni] ? citems[ni].v : "");
+      cdraw();
+    };
+    var cclose = function(){
+      var m = w.querySelector(".awz-ctl-menu");
+      if (m && m.parentNode) m.parentNode.removeChild(m);
+    };
+    var copen = function(){
+      cclose();
+      var m = document.createElement("div");
+      m.className = "awz-ctl-menu";
+      var cur = String(current());
+      citems.forEach(function(it){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "awz-ctl-item" + (String(it.v) === cur ? " active" : "");
+        b.setAttribute("data-ctl-val", String(it.v));
+        b.textContent = (it.n !== undefined && it.n !== "" && it.n !== null) ? it.n : (String(it.v) === "" ? cempty : it.v);
+        m.appendChild(b);
+      });
+      w.appendChild(m);
+    };
+    w.awzSetValue = function(v){ store(v); cdraw(); };
+    w.awzReset = function(){ w.removeAttribute("data-value"); w.removeAttribute("data-changed"); cdraw(); };
+    w.sbAct = function(b){
+      if (!b) return;
+      if (b.hasAttribute("data-ctl-val")){
+        store(b.getAttribute("data-ctl-val") || "");
+        cclose();
+        cdraw();
+        return;
+      }
+      if (b.hasAttribute("data-minus")){ cstep(-1); return; }
+      if (b.hasAttribute("data-plus")){ cstep(1); return; }
+      if (b.hasAttribute("data-ctl-label") || (b.classList && b.classList.contains("awz-ctl-cur"))){
+        if (w.querySelector(".awz-ctl-menu")) cclose(); else copen();
+      }
+    };
+    document.addEventListener("awz-sb-bp", cdraw);
+    document.addEventListener("click", function(e){
+      if (!w.querySelector(".awz-ctl-menu")) return;
+      if (e.target && e.target.closest && w.contains(e.target)) return;
+      cclose();
+    });
+    cdraw();
+    return;
+  }
+}
 var SB_BPS = ["def","sm","md","lg","xl"];
 // брейкпоинт по умолчанию из урла (?awzEdtW=...) - синхронно с переключателем
 // ширины редактора: настройки блока открываются на табе выбранной ширины
@@ -57,7 +196,7 @@ function sbInit(){
     window.awzSbClickBound = true;
     document.addEventListener("click", function(e){
       var b = e.target && e.target.closest
-        ? e.target.closest('.awz-sb button[data-bp], .awz-sb [data-minus], .awz-sb [data-plus], .awz-sb [data-val], .awz-sb [data-prop]')
+        ? e.target.closest('.awz-sb button[data-bp], .awz-sb [data-minus], .awz-sb [data-plus], .awz-sb [data-val], .awz-sb [data-prop], .awz-sb [data-ctl-label], .awz-sb .awz-ctl-cur, .awz-sb [data-ctl-val]')
         : null;
       if (!b) return;
       var w = b.closest(".awz-sb");
@@ -173,6 +312,12 @@ function sbInit(){
 function sbInitWidget(w){
   var kind = w.getAttribute("data-kind");
   var input = w.querySelector("input.awz-editor-input");
+  // контролы сторон отступов (control-r в боксе box-r) пишут в общий input бокса
+  if (!input && kind === "control-r" && w.hasAttribute("data-ctl-for")){
+    var ownerBox = (typeof w.closest === "function") ? w.closest(".awz-sb") : null;
+    if (ownerBox && ownerBox.getAttribute("data-kind") !== "box-r") ownerBox = ownerBox.parentNode ? ownerBox.parentNode.closest(".awz-sb") : null;
+    if (ownerBox && ownerBox.getAttribute("data-kind") === "box-r") input = ownerBox.querySelector('input.awz-editor-input[data-field="' + w.getAttribute("data-ctl-for") + '"]');
+  }
   // виджет, доступный только на табе «все» (напр. тег заголовка)
   if (w.getAttribute("data-bplock") === "def"){
     var updVis = function(){ w.style.display = curBp(w) === "def" ? "" : "none"; };
@@ -185,6 +330,18 @@ function sbInitWidget(w){
       w.querySelectorAll("[data-bp]").forEach(function(x){ x.classList.toggle("active", x === b); });
       document.dispatchEvent(new CustomEvent("awz-sb-bp"));
     };
+    return;
+  }
+  // виджеты панели быстрых стилей (inline-редактор): самодостаточные, состояние в
+  // data-raw (уже выведенные значения блока), выбранное - в data-value; сохранение и
+  // живое переключение классов - site-editor.js (applyInlineQuickField).
+  // Важна принадлежность панели быстрых стилей: control-r там может прийти со скрытым
+  // input[data-field] (легаси-разметка) - всё равно инициализируем как raw-виджет,
+  // иначе клики пишут в input и не доходят до живого применения/сохранения.
+  var quickRawMode = w.hasAttribute("data-raw")
+    && (typeof w.closest !== "function" || !!w.closest(".awz-editor-quick-panel"));
+  if ((kind === "seg-r" || kind === "size-r" || kind === "control-r") && (!input || quickRawMode)){
+    initQuickRawWidget(w, kind);
     return;
   }
   if (!input) return;
@@ -220,9 +377,8 @@ function sbInitWidget(w){
       };
       show();
     } else if (kind === "stepper-r"){
-      // степпер со значением на активном брейкпоинте (глобальные табы).
-      // data-empty - подпись пустого значения ("—" или "по умолч."):
-      // если атрибут задан, пустое значение считается позицией 0 (сброс ниже минимума - обратно в дефолт)
+      // устаревший степпер со значением на активном брейкпоинте: оставлен для совместимости
+      // HTML; новый контрол «− [список] +» - control-r (ниже)
       var ritems = [];
       try { ritems = JSON.parse(w.getAttribute("data-items") || "[]"); } catch(e) {}
       var rlabel = w.querySelector(".awz-sb-cur");
@@ -247,7 +403,6 @@ function sbInitWidget(w){
         var v = typeof s[bp] === "string" ? s[bp] : "";
         var i = idxOf(v);
         if (i < 0){
-          // нет пустого слота: + выбирает первый, − ничего не делает
           if (delta > 0){ s[bp] = String(ritems[0].v); }
           input.value = JSON.stringify(s);
           rdraw();
@@ -255,7 +410,6 @@ function sbInitWidget(w){
           return;
         }
         if (v === "" && rempty){
-          // пусто (по умолчанию): + выбирает первый элемент, − ничего не делает
           if (delta > 0){ s[bp] = String(ritems[0].v); }
           input.value = JSON.stringify(s);
           rdraw();
@@ -263,7 +417,6 @@ function sbInitWidget(w){
           return;
         }
         if (delta < 0 && i === 0 && rempty){
-          // ниже минимума - сброс к пустому (по умолчанию)
           s[bp] = "";
         } else {
           var ni = Math.min(ritems.length-1, Math.max(0, i + delta));
@@ -275,6 +428,139 @@ function sbInitWidget(w){
       };
       w.sbAct = function(b){ rset(b.hasAttribute("data-minus") ? -1 : 1); };
       rdraw();
+    } else if (kind === "control-r"){
+      // единый контрол «− [значение ▾] +» (ItemBase::sbControlHtml).
+      // data-items - список значений [{v,n}], data-model - как писать в input[data-field]:
+      //  cascade (по умолч.) - JSON-стейт по брейкпоинтам {def:v,sm:v,...} для активного таба;
+      //  side  - {bp:{t,r,b,l,all}} (отступы, ключ data-key);
+      //  key   - {bp:{h,w,...}} (размер 100%, ключ data-key);
+      //  plain - значение строкой.
+      // input[data-field] - свой hidden внутри контрола, либо общий input бокса (data-ctl-for) -
+      // контролы сторон t/r/b/l/all внутри box-r пишут в один input бокса (найден в начале init)
+      if (!input) return;
+      var cmodel = w.getAttribute("data-model") || "cascade";
+      var ckey = w.getAttribute("data-key") || "";
+      var cempty = w.getAttribute("data-empty");
+      if (cempty === null) cempty = "\u2014";
+      var citems = [];
+      try { citems = JSON.parse(w.getAttribute("data-items") || "[]"); } catch(e) { citems = []; }
+      if (!Array.isArray(citems)) citems = [];
+      var clabel = w.querySelector("[data-ctl-label]") || w.querySelector(".awz-sb-cur") || w.querySelector(".awz-st-val");
+      var ccur = function(){
+        if (cmodel === "plain") {
+          return input.value == null ? "" : String(input.value);
+        }
+        var s = sbJson(input.value);
+        var bp = w.getAttribute("data-bp") || curBp(w);
+        var cell = s[bp];
+        var v = "";
+        if (cmodel === "cascade") {
+          v = typeof cell === "string" ? cell : "";
+        } else if (cell && typeof cell === "object" && !Array.isArray(cell)) {
+          v = cell[ckey] || "";
+        }
+        return String(v);
+      };
+      var cindex = function(v){
+        for (var i = 0; i < citems.length; i++){ if (String(citems[i].v) === String(v)) return i; }
+        return -1;
+      };
+      var cdraw = function(){
+        var v = ccur();
+        var i = cindex(v);
+        if (!clabel) return;
+        clabel.textContent = (v === "") ? cempty : (i >= 0 && citems[i].n !== "" ? citems[i].n : v);
+        clabel.classList.toggle("is-empty", v === "");
+      };
+      var cset = function(v){
+        v = v == null ? "" : String(v);
+        if (cmodel === "plain") {
+          input.value = v;
+        } else {
+          var s = sbJson(input.value);
+          var bp = w.getAttribute("data-bp") || curBp(w);
+          if (cmodel === "cascade") {
+            if (!s[bp] || typeof s[bp] !== "object" || Array.isArray(s[bp])) s[bp] = "";
+            s[bp] = v;
+          } else {
+            if (!s[bp] || typeof s[bp] !== "object" || Array.isArray(s[bp])) s[bp] = {};
+            s[bp][ckey] = v;
+          }
+          input.value = JSON.stringify(s);
+        }
+        cdraw();
+      };
+      var cstep = function(delta){
+        if (!citems.length) return;
+        var i = cindex(ccur());
+        var ni;
+        if (i < 0) ni = delta > 0 ? 0 : citems.length - 1;
+        else ni = (i + delta + citems.length) % citems.length;
+        cset(citems[ni] ? citems[ni].v : "");
+      };
+      var cclose = function(){
+        var m = w.querySelector(".awz-ctl-menu");
+        if (m && m.parentNode) m.parentNode.removeChild(m);
+      };
+      var copen = function(){
+        cclose();
+        var m = document.createElement("div");
+        m.className = "awz-ctl-menu";
+        var cur = ccur();
+        citems.forEach(function(it){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "awz-ctl-item" + (String(it.v) === String(cur) ? " active" : "");
+          b.setAttribute("data-ctl-val", String(it.v));
+          b.textContent = (it.n !== undefined && it.n !== "" && it.n !== null) ? it.n : (String(it.v) === "" ? cempty : it.v);
+          m.appendChild(b);
+        });
+        // произвольное значение (data-ctl-input): строка ввода в конце списка
+        if (w.hasAttribute("data-ctl-input")){
+          var irow = document.createElement("div");
+          irow.className = "awz-ctl-menu-inrow";
+          var iinp = document.createElement("input");
+          iinp.type = "text";
+          iinp.className = "awz-ctl-menu-inp";
+          iinp.value = cur;
+          var iok = document.createElement("button");
+          iok.type = "button";
+          iok.className = "awz-ctl-menu-ok";
+          iok.textContent = "OK";
+          var iapply = function(){ cset(iinp.value); cclose(); };
+          iok.addEventListener("click", iapply);
+          iinp.addEventListener("keydown", function(e){
+            if (e.key === "Enter"){ e.preventDefault(); iapply(); }
+            else if (e.key === "Escape"){ cclose(); }
+          });
+          irow.appendChild(iinp);
+          irow.appendChild(iok);
+          m.appendChild(irow);
+          setTimeout(function(){ try { iinp.focus(); iinp.select(); } catch(e2){} }, 0);
+        }
+        w.appendChild(m);
+      };
+      w.sbAct = function(b){
+        if (!b) return;
+        if (b.hasAttribute("data-ctl-val")){
+          cset(b.getAttribute("data-ctl-val") || "");
+          cclose();
+          return;
+        }
+        if (b.hasAttribute("data-minus")){ cstep(-1); return; }
+        if (b.hasAttribute("data-plus")){ cstep(1); return; }
+        // клик по значению (подписи) - открыть/закрыть список
+        if (b.hasAttribute("data-ctl-label") || (b.classList && b.classList.contains("awz-ctl-cur"))){
+          if (w.querySelector(".awz-ctl-menu")) cclose(); else copen();
+        }
+      };
+      document.addEventListener("awz-sb-bp", cdraw);
+      document.addEventListener("click", function(e){
+        if (!w.querySelector(".awz-ctl-menu")) return;
+        if (e.target && e.target.closest && w.contains(e.target)) return;
+        cclose();
+      });
+      cdraw();
     } else if (kind === "size-r"){
       // размер 100% (h-100/w-100) - тогглы по активному брейкпоинту
       var sizeDraw = function(){
@@ -336,6 +622,7 @@ function sbInitWidget(w){
       };
       syncR();
     } else if (kind === "box-r"){
+      if (w.querySelector("input.awz-editor-input") === null) return; // новый бокс без input (control-r внутри)
       var sides = ["t","r","b","l","all"];
       var load = function(){
         var s = sbJson(input.value);
@@ -348,8 +635,11 @@ function sbInitWidget(w){
       var draw = function(){
         var s = load()[curBp(w)];
         w.querySelectorAll(".awz-st").forEach(function(el){
-          var v = s[el.getAttribute("data-side")];
-          el.querySelector(".awz-st-val").textContent = v === "" ? "\u2014" : v;
+          var side = el.getAttribute("data-side");
+          if (!side) return; // control-r стороны (data-kind=control-r) обрабатываются своим виджетом
+          var v = s[side];
+          var val = el.querySelector(".awz-st-val");
+          if (val) val.textContent = v === "" ? "\u2014" : v;
         });
       };
       document.addEventListener("awz-sb-bp", draw);
@@ -653,4 +943,35 @@ function sbInitWidget(w){
     });
   };
   if (document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", initSets); } else { initSets(); }
+
+  // кнопка-образец цвета: стандартный пикер BX.ColorPicker (main kernel color_picker);
+  // выбор цвета пишет в соседний input.awz-editor-input и дергает input/change
+  // (панель быстрых стилей применяет цвет сразу, форма слайдера сохраняет значение)
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest(".awz-color-btn") : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof BX === "undefined" || !BX.ColorPicker) return;
+    var wrap = btn.closest(".awz-sb-colorwrap") || btn.closest(".awz-sb") || btn.parentNode;
+    var inp = wrap ? wrap.querySelector("input.awz-editor-input[data-field]") : null;
+    if (!inp) return;
+    var cur = (inp.value || "").trim();
+    var picker = new BX.ColorPicker({
+      bindElement: btn,
+      selectedColor: cur || null,
+      // открытие в setTimeout: PopupWindow с autoHide вешает document-click
+      // биндер во время текущего клика и закрыл бы попап этим же кликом
+      popupOptions: {autoHide: true, closeByEsc: true, angle: true, noAllPaddings: true},
+      onColorSelected: function(color){
+        inp.value = color || "";
+        btn.style.background = color || "transparent";
+        try {
+          inp.dispatchEvent(new Event("input", {bubbles: true}));
+          inp.dispatchEvent(new Event("change", {bubbles: true}));
+        } catch (err) {}
+      }
+    });
+    setTimeout(function(){ picker.open(); }, 0);
+  });
 })();

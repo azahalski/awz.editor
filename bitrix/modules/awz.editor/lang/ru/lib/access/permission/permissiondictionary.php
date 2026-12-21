@@ -7,3 +7,5 @@ $MESS["AWZ_CONFIG_PERMISSION_SECTION_MODULE_100"] = "Просмотр всех �
 $MESS["AWZ_CONFIG_PERMISSION_SECTION_MODULE_101"] = "Редактирование всех блоков";
 $MESS["AWZ_CONFIG_PERMISSION_SECTION_MODULE_102"] = "Удаление всех блоков";
 $MESS["AWZ_CONFIG_PERMISSION_SECTION_MODULE_103"] = "Откат версий блоков и страниц";
+$MESS["AWZ_CONFIG_PERMISSION_SECTION_MODULE_104"] = "Добавление всех блоков";
+$MESS["AWZ_CONFIG_PERMISSION_SECTION_MODULE_105"] = "Сортировка всех блоков";

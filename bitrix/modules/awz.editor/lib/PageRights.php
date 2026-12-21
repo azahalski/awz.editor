@@ -11,8 +11,10 @@ use Bitrix\Main\Web\Json;
  * Права на страницу-контейнер (элемент ИБ с TYPE=page), хранятся в свойстве ACCESS (JSON)
  * в формате {"<roleKey>":{"view":"Y","delete":"","add":"Y","sort":"","rollback":""}}.
  * По умолчанию: view - доступен всем, остальные - из права роли MODULE_SETT_EDIT модуля.
- * Общие права роли MODULE_ITEM_VIEW / MODULE_ITEM_DELETE / MODULE_ITEM_ROLLBACK
- * перекрывают права страницы.
+ * Локальные права страницы переопределяют общие права роли (MODULE_ITEM_VIEW /
+ * MODULE_ITEM_DELETE / MODULE_ITEM_ADD / MODULE_ITEM_SORT / MODULE_ITEM_ROLLBACK): явное значение в ACCESS страницы решающее,
+ * глобальное право действует, только если для роли на странице значение не задано.
+ * Исключение - роль «Гость»: только просмотр, остальные права запрещены всегда.
  */
 class PageRights
 {
@@ -29,6 +31,21 @@ class PageRights
         self::RIGHT_SORT => 'Сортировка блоков',
         self::RIGHT_ROLLBACK => 'Откат версий',
     ];
+
+    /**
+     * Роль гостя (привязана к G2): в правах страницы и правх блока
+     * можно включить/выключить только «просмотр», остальные права недоступны.
+     * В общих правах модуля (админка) роль «Гость» не редактируется вовсе.
+     */
+    public const GUEST_ROLE = 'Гость';
+
+    public static function isGuestRole(string $role): bool
+    {
+        return mb_strtolower(trim($role)) === mb_strtolower(self::GUEST_ROLE);
+    }
+
+    /** Признак роли с правом просмотра гостя: в странице/блоке гость может быть включён в просмотр */
+    public const GUEST_ROLE_GROUP = 'G2';
 
     private static array $accessCache = [];
 
@@ -51,6 +68,25 @@ class PageRights
             }
         }
         return self::$accessCache[$pageId] = $access;
+    }
+
+    /**
+     * Включён ли просмотр страницы для роли «Гость» (вне зависимости от текущего пользователя):
+     * явное N в ACCESS страницы роли «Гость» отключает показ, иначе просмотр разрешён.
+     */
+    public static function guestCanView(int $pageId): bool
+    {
+        $access = self::getPageAccess($pageId);
+        foreach (self::getUserRoleKeys(0) as $roleKey) {
+            if (!self::isGuestRole((string)$roleKey)) continue;
+            if (isset($access[$roleKey]) && is_array($access[$roleKey])
+                && array_key_exists(self::RIGHT_VIEW, $access[$roleKey])) {
+                $v = $access[$roleKey][self::RIGHT_VIEW];
+                return $v === true || (string)$v === 'Y';
+            }
+            return true;
+        }
+        return true;
     }
 
     public static function clearCache(int $pageId = 0): void
@@ -77,10 +113,68 @@ class PageRights
         return $roles;
     }
 
+    /** ACCESS новой страницы: просмотр явно включен для всех ролей, остальные права не заданы */
+    public static function defaultAccess(): array
+    {
+        $access = [];
+        try {
+            $res = RoleTable::query()->addSelect('NAME')->exec();
+            foreach ($res as $row) {
+                $access[(string)$row['NAME']] = [
+                    self::RIGHT_VIEW => 'Y',
+                    self::RIGHT_DELETE => '',
+                    self::RIGHT_ADD => '',
+                    self::RIGHT_SORT => '',
+                    self::RIGHT_ROLLBACK => '',
+                ];
+            }
+        } catch (\Throwable $e) {
+            $access = [];
+        }
+        return $access;
+    }
+
+    /**
+     * Общие права ролей на все страницы: [roleKey => ['view'=>bool,'delete'=>bool,'add'=>bool,'sort'=>bool,'rollback'=>bool]]
+     */
+    public static function getGlobalRoleRights(): array
+    {
+        $map = [
+            self::RIGHT_VIEW => PermissionDictionary::MODULE_ITEM_VIEW,
+            self::RIGHT_DELETE => PermissionDictionary::MODULE_ITEM_DELETE,
+            self::RIGHT_ADD => PermissionDictionary::MODULE_ITEM_ADD,
+            self::RIGHT_SORT => PermissionDictionary::MODULE_ITEM_SORT,
+            self::RIGHT_ROLLBACK => PermissionDictionary::MODULE_ITEM_ROLLBACK,
+        ];
+        $result = [];
+        foreach ($map as $right => $permissionId) {
+            $roleIds = \Awz\Editor\Access\AccessController::getPermissionRoles((string)$permissionId);
+            if (!$roleIds) continue;
+            $res = RoleTable::query()
+                ->addSelect('ID')
+                ->addSelect('NAME')
+                ->whereIn('ID', array_keys($roleIds))
+                ->exec();
+            foreach ($res as $row) {
+                $result[(string)$row['NAME']][$right] = true;
+            }
+        }
+        return $result;
+    }
+
     public static function normalize(array $access): array
     {
         $clean = [];
         foreach (self::getRoles() as $roleKey => $roleId) {
+            if (self::isGuestRole((string)$roleKey)) {
+                // роль гостя: можно настроить только «просмотр» (по умолчанию включён),
+                // остальные права для неё всегда пустые
+                $row = is_array($access[$roleKey] ?? null) ? $access[$roleKey] : [];
+                $item = array_fill_keys(array_keys(self::RIGHTS), '');
+                $item[self::RIGHT_VIEW] = ((string)($row[self::RIGHT_VIEW] ?? 'Y') === 'N') ? 'N' : 'Y';
+                $clean[$roleKey] = $item;
+                continue;
+            }
             $row = is_array($access[$roleKey] ?? null) ? $access[$roleKey] : [];
             $item = [];
             foreach (array_keys(self::RIGHTS) as $right) {
@@ -175,7 +269,48 @@ class PageRights
         } catch (\Throwable $e) {
             $user = null;
         }
-        // общие права роли на все блоки перекрывают права конкретной страницы
+        // роль «Гость» (привязана к G2): доступен только просмотр, остальные
+        // права для гостя запрещены всегда (исключение из правила переопределения)
+        $isGuestUser = ($userId <= 0);
+        if ($isGuestUser) {
+            if ($right !== self::RIGHT_VIEW) return false;
+            // просмотр гостю: по умолчанию включён (ACCESS[role «Гость»].view = 'Y' или поле не задано)
+            $access = self::getPageAccess($pageId);
+            foreach (self::getUserRoleKeys($userId) as $roleKey) {
+                if (!self::isGuestRole((string)$roleKey)) continue;
+                if (isset($access[$roleKey]) && is_array($access[$roleKey])
+                    && array_key_exists(self::RIGHT_VIEW, $access[$roleKey])) {
+                    $v = $access[$roleKey][self::RIGHT_VIEW];
+                    return $v === true || (string)$v === 'Y';
+                }
+                return true;
+            }
+            return true;
+        }
+        $access = self::getPageAccess($pageId);
+        $roleKeys = self::getUserRoleKeys($userId);
+        // 1) Локальные права страницы переопределяют общие права роли:
+        //    для роли пользователя (порядок: группа 2 -> остальные группы) первое
+        //    явно заданное в ACCESS страницы значение права является решающим
+        //    (в т.ч. отключает право, выданное глобально общей ролью MODULE_ITEM_*)
+        if ($roleKeys) {
+            foreach ($roleKeys as $roleKey) {
+                // роль «Гость»: настраивается только «просмотр» (вкл/выкл)
+                if (self::isGuestRole((string)$roleKey)) {
+                    if ($right !== self::RIGHT_VIEW) continue;
+                    $row = (isset($access[$roleKey]) && is_array($access[$roleKey])) ? $access[$roleKey] : null;
+                    if ($row !== null && array_key_exists(self::RIGHT_VIEW, $row)) {
+                        return (string)$row[self::RIGHT_VIEW] === 'Y' || $row[self::RIGHT_VIEW] === true;
+                    }
+                    return true;
+                }
+                $row = (isset($access[$roleKey]) && is_array($access[$roleKey])) ? $access[$roleKey] : null;
+                if ($row === null || !array_key_exists($right, $row)) continue;
+                $v = $row[$right];
+                return $v === true || (string)$v === 'Y';
+            }
+        }
+        // 2) локального значения нет - общие права роли (глобально)
         if ($user) {
             if ($right === self::RIGHT_VIEW
                 && $user->getPermission(PermissionDictionary::MODULE_ITEM_VIEW)) {
@@ -185,31 +320,36 @@ class PageRights
                 && $user->getPermission(PermissionDictionary::MODULE_ITEM_DELETE)) {
                 return true;
             }
+            if ($right === self::RIGHT_ADD
+                && $user->getPermission(PermissionDictionary::MODULE_ITEM_ADD)) {
+                return true;
+            }
+            if ($right === self::RIGHT_SORT
+                && $user->getPermission(PermissionDictionary::MODULE_ITEM_SORT)) {
+                return true;
+            }
             if ($right === self::RIGHT_ROLLBACK
                 && $user->getPermission(PermissionDictionary::MODULE_ITEM_ROLLBACK)) {
                 return true;
             }
         }
-        $access = self::getPageAccess($pageId);
-        $roleKeys = self::getUserRoleKeys($userId);
         if (!$roleKeys) {
-            // ролей нет (гость без привязки группы 2 к роли) — дефолт по правам
+            // ролей нет (без привязки к ролям) — дефолт по правам
             if ($right === self::RIGHT_VIEW) return true;
             if (!$user) return false;
             return (bool)$user->getPermission(PermissionDictionary::MODULE_SETT_EDIT);
         }
-        // проверяем роли по порядку: сперва группа 2, затем остальные группы,
-        // затем общие права роли
+        // 3) роли есть, но в ACCESS страницы полей прав нет - дефолт страницы
         foreach ($roleKeys as $roleKey) {
-            $row = (isset($access[$roleKey]) && is_array($access[$roleKey])) ? $access[$roleKey] : null;
-            if ($row === null || !array_key_exists($right, $row)) {
-                // нет индивидуальной настройки для роли — дефолт
+            if (self::isGuestRole((string)$roleKey)) {
                 if ($right === self::RIGHT_VIEW) return true;
-                if ($user && $user->getPermission(PermissionDictionary::MODULE_SETT_EDIT)) return true;
                 continue;
             }
-            if ((string)$row[$right] === 'Y') return true;
-            // у роли право явно отключено — проверяем следующие группы/права
+            $row = (isset($access[$roleKey]) && is_array($access[$roleKey])) ? $access[$roleKey] : null;
+            if ($row === null || !array_key_exists($right, $row)) {
+                if ($right === self::RIGHT_VIEW) return true;
+                if ($user && $user->getPermission(PermissionDictionary::MODULE_SETT_EDIT)) return true;
+            }
         }
         return false;
     }
@@ -228,39 +368,47 @@ class PageRights
         $access = self::getPageAccess($pageId);
         $roles = self::getRoles();
         $editSettingsRoles = self::getEditSettingsRoleIds();
-        $viewAllRoles = \Awz\Editor\Access\AccessController::getPermissionRoles(
-            (string)PermissionDictionary::MODULE_ITEM_VIEW
-        );
-        $deleteAllRoles = \Awz\Editor\Access\AccessController::getPermissionRoles(
-            (string)PermissionDictionary::MODULE_ITEM_DELETE
-        );
-        $rollbackAllRoles = \Awz\Editor\Access\AccessController::getPermissionRoles(
-            (string)PermissionDictionary::MODULE_ITEM_ROLLBACK
-        );
-        $globalRoles = [
-            self::RIGHT_VIEW => $viewAllRoles,
-            self::RIGHT_DELETE => $deleteAllRoles,
-            self::RIGHT_ROLLBACK => $rollbackAllRoles,
-        ];
+        $globalRights = self::getGlobalRoleRights();
         $rows = [];
         foreach ($roles as $roleKey => $roleId) {
             $stored = (isset($access[$roleKey]) && is_array($access[$roleKey])) ? $access[$roleKey] : null;
             $effective = [];
             $global = [];
+            // роль «Гость»: настраивается только «просмотр» (по умолчанию Y, можно N);
+            // остальные права заблокированы (всегда N)
+            $isGuest = self::isGuestRole((string)$roleKey);
             foreach (array_keys(self::RIGHTS) as $right) {
-                $isGlobal = !empty($globalRoles[$right][$roleId]);
+                if ($isGuest) {
+                    $global[$right] = false;
+                    if ($right === self::RIGHT_VIEW) {
+                        $effective[$right] = ($stored !== null && array_key_exists(self::RIGHT_VIEW, $stored))
+                            ? ((string)$stored[self::RIGHT_VIEW] === 'N' ? 'N' : 'Y')
+                            : 'Y';
+                    } else {
+                        $effective[$right] = 'N';
+                    }
+                    continue;
+                }
+                $isGlobal = !empty($globalRights[$roleKey][$right]);
                 $global[$right] = $isGlobal;
-                if ($isGlobal) {
-                    $effective[$right] = 'Y';
+                // Локальные права страницы переопределяют глобальные:
+                // явное значение в ACCESS страницы решает; глобальное право
+                // лишь подсказка (effective=Y) и действует, когда локального значения нет.
+                if ($right === self::RIGHT_VIEW) {
+                    if ($stored !== null && array_key_exists($right, $stored)) {
+                        $effective[$right] = (string)$stored[$right] === 'Y' ? 'Y' : 'N';
+                    } else {
+                        $effective[$right] = 'Y';
+                    }
                 } elseif ($stored !== null && array_key_exists($right, $stored)) {
                     $effective[$right] = (string)$stored[$right] === 'Y' ? 'Y' : 'N';
-                } elseif ($right === self::RIGHT_VIEW) {
+                } elseif ($isGlobal) {
                     $effective[$right] = 'Y';
                 } else {
                     $effective[$right] = !empty($editSettingsRoles[$roleId]) ? 'Y' : 'N';
                 }
             }
-            $rows[] = ['role' => $roleKey, 'access' => $effective, 'global' => $global];
+            $rows[] = ['role' => $roleKey, 'access' => $effective, 'global' => $global, 'locked' => $isGuest ? 'Y' : 'N'];
         }
         foreach ($access as $roleKey => $stored) {
             if (!is_string($roleKey) || isset($roles[$roleKey]) || !is_array($stored)) continue;

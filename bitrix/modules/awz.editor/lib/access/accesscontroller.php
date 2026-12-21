@@ -132,6 +132,26 @@ class AccessController extends BaseAccessController
         return self::hasPermission(Custom\PermissionDictionary::MODULE_ITEM_ROLLBACK);
     }
 
+    /**
+     * Разрешено добавление всех блоков (общее право роли MODULE_ITEM_ADD)
+     *
+     * @return bool
+     */
+    public static function isItemAddAll(): bool
+    {
+        return self::hasPermission(Custom\PermissionDictionary::MODULE_ITEM_ADD);
+    }
+
+    /**
+     * Разрешена сортировка блоков на всех страницах (общее право роли MODULE_ITEM_SORT)
+     *
+     * @return bool
+     */
+    public static function isItemSortAll(): bool
+    {
+        return self::hasPermission(Custom\PermissionDictionary::MODULE_ITEM_SORT);
+    }
+
     private static function hasPermission(string $permissionId): bool
     {
         $userId = (int)(CurrentUser::get()?->getId() ?? 0);

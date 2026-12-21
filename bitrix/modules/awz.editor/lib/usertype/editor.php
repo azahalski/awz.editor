@@ -38,15 +38,42 @@ class Editor
     }
 
     /**
-     * Подготовка значения перед сохранением в БД
+     * Подготовка значения перед сохранением в БД.
+     * Свойство хранит два вида JSON:
+     *  - список ID блоков страницы ([1,2,3]) - нормализуется к массиву int;
+     *  - ассоциативный JSON (настройки блока PARAMS, права ACCESS, снимок VER_DATA) - сохраняется как есть.
      */
     public static function convertToDB($arProperty, $value): array
     {
         $raw = $value['VALUE'] ?? '';
+        $ids = null;
+
         if (is_array($raw)) {
+            if (!self::isIdList($raw)) {
+                return [
+                        'VALUE'       => Json::encode($raw),
+                        'DESCRIPTION' => $value['DESCRIPTION'] ?? '',
+                ];
+            }
             $ids = $raw;
         } else {
-            $ids = self::parseValue((string)$raw);
+            $str = trim((string)$raw);
+            $decoded = null;
+            if ($str !== '' && (substr($str, 0, 1) === '{' || substr($str, 0, 1) === '[')) {
+                try {
+                    $decoded = Json::decode($str);
+                } catch (\Throwable $e) {
+                    $decoded = null;
+                }
+            }
+            if (is_array($decoded) && !self::isIdList($decoded)) {
+                // ассоциативный JSON (PARAMS блока, ACCESS, VER_DATA) - без нормализации
+                return [
+                        'VALUE'       => $str,
+                        'DESCRIPTION' => $value['DESCRIPTION'] ?? '',
+                ];
+            }
+            $ids = is_array($decoded) ? $decoded : self::parseValue($str);
         }
 
         $ids = array_values(array_filter(array_map('intval', $ids)));
@@ -55,6 +82,25 @@ class Editor
                 'VALUE'       => $ids ? Json::encode($ids) : '',
                 'DESCRIPTION' => $value['DESCRIPTION'] ?? '',
         ];
+    }
+
+    /**
+     * Проверка: значение - непустой список числовых ID (порядок блоков страницы)
+     */
+    protected static function isIdList(array $data): bool
+    {
+        if ($data === []) {
+            return false;
+        }
+        if (array_values($data) !== $data) {
+            return false;
+        }
+        foreach ($data as $v) {
+            if (!is_numeric($v) || (int)$v != $v || (int)$v <= 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

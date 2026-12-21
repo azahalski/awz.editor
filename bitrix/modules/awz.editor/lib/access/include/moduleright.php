@@ -240,6 +240,44 @@ $openPopupEvent = 'awzallright:onComponentOpen';
                 });
                 window.awz_right_dialog.AccessRights.draw();
                 window.awz_right_dialog.AccessRights.reloadGrid();
+                /**
+                 * Общие права модуля: роль «Гость» (привязка к G2) не редактируется -
+                 * все переключатели отключены, менять название/состав/удалять нельзя.
+                 * Настройка гостевого доступа выполняется в правах конкретной страницы/блока.
+                 */
+                window.awzGuestRolesLock = function(){
+                    var gridEl = document.getElementById('bx-config-permissions');
+                    if (!gridEl) return;
+                    gridEl.querySelectorAll('.ui-access-rights-column').forEach(function(col){
+                        var roleInput = col.querySelector('.ui-access-rights-role-input');
+                        if (!roleInput) return;
+                        if (!/^\s*гость\s*$/i.test(roleInput.value || '')) return;
+                        col.classList.add('awz-guest-column-locked');
+                        col.setAttribute('data-awz-guest', '1');
+                        // все контролы колонки - неактивны и некликабельны
+                        col.querySelectorAll('input, textarea, select, button, a, .ui-access-rights-column-item-controller-link, .ui-access-rights-role-edit, .ui-access-rights-role-remove, .ui-switcher, .ui-access-rights-column-item-changer, [bx-data-column-id]')
+                            .forEach(function(el){
+                                if (el.tagName === 'INPUT' || el.tagName === 'BUTTON' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') {
+                                    el.disabled = true;
+                                }
+                                el.setAttribute('tabindex', '-1');
+                                el.classList.add('awz-guest-control-disabled');
+                            });
+                        col.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(function(chk){
+                            chk.disabled = true;
+                            if (chk.parentNode && chk.parentNode.classList) chk.parentNode.classList.add('awz-guest-control-disabled');
+                        });
+                        col.setAttribute('title', 'Роль «Гость» зарезервирована: общие права не настраиваются. Доступ гостя настраивается в правах страницы/блока');
+                    });
+                };
+                // перехват кликов по колонке гостя (чтобы switcher/ссылки не срабатывали)
+                document.addEventListener('click', function(e){
+                    var g = e.target && e.target.closest ? e.target.closest('.awz-guest-column-locked') : null;
+                    if (g) { e.preventDefault(); e.stopPropagation(); }
+                }, true);
+                window.awzGuestRolesLock();
+                // перерисовка после сохранения/загрузки - снова блокируем гостя
+                var awzGuestTimer = setInterval(window.awzGuestRolesLock, 600);
 
                 BX.ready(function(){
                     BX.Main.selectorManagerV2 = {
@@ -315,6 +353,11 @@ $openPopupEvent = 'awzallright:onComponentOpen';
                 .adm-workarea .ui-access-rights-role-edit-mode input[type="text"].ui-access-rights-role-input {
                     display:block;
                 }
+                /* колонка роли «Гость» в общих правах модуля: полностью неактивна */
+                .awz-guest-column-locked{opacity:.65;background:#f7f8fa}
+                .awz-guest-column-locked .awz-guest-control-disabled{cursor:not-allowed!important;pointer-events:none}
+                .awz-guest-column-locked .ui-switcher{cursor:not-allowed!important}
+                .awz-guest-column-locked .ui-switcher-control{cursor:not-allowed!important}
             </style>
 
 

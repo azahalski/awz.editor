@@ -124,14 +124,27 @@ abstract class Api extends Controller
         foreach ($roles as $role) {
             $roleKey = (string)$role['NAME'];
             $roleId = (int)$role['ID'];
-            $result .= '<div class="'.$rowClass.'" data-role="'.htmlspecialcharsbx($roleKey).'">'
+            $isGuestRole = \Awz\Editor\PageRights::isGuestRole($roleKey);
+            $rowClassFull = $rowClass.($isGuestRole ? ' awz-rights-row-guest' : '');
+            $result .= '<div class="'.$rowClassFull.'" data-role="'.htmlspecialcharsbx($roleKey).'">'
                 .'<span class="awz-rights-role">'.htmlspecialcharsbx($roleKey).'</span>';
             foreach ($rights as $right => $label) {
                 $inputId = 'awz-rights-'.$idx.'-'.$right;
                 $isGlobal = !empty($globalRoles[$right][$roleId]);
                 $checked = ($isGlobal || ($access[$roleKey][$right] ?? '') === 'Y') ? ' checked' : '';
-                $disabled = ($canEditRight && !$isGlobal) ? '' : ' disabled';
-                $title = $isGlobal ? ' title="Право задано глобально для роли"' : '';
+                if ($isGuestRole) {
+                    // роль «Гость»: редактируется только право «просмотр»,
+                    // остальные права заблокированы всегда
+                    $disabled = ($canEditRight && $right === 'view') ? '' : ' disabled';
+                    $title = $right === 'view'
+                        ? ''
+                        : ' title="Роль «Гость»: доступен только просмотр"';
+                } else {
+                    // глобально заданное право роли заблокировано для правки,
+                    // неактивные права можно включать/выключать
+                    $disabled = ($canEditRight && !$isGlobal) ? '' : ' disabled';
+                    $title = $isGlobal ? ' title="Право задано глобально для роли"' : '';
+                }
                 $result .= '<div class="form-check form-switch awz-rights-switch">'
                     .'<input class="form-check-input awz-editor-right" type="checkbox" role="switch" data-right="'.$right.'" id="'.$inputId.'"'.$checked.$disabled.$title.'>'
                     .'<label class="form-check-label" for="'.$inputId.'">'.$label.'</label>'

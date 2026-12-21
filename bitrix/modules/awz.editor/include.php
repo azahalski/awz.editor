@@ -15,8 +15,8 @@ use Bitrix\Main\Loader;
         '/bitrix/css/awz.editor/font.css',
         '/bitrix/css/awz.editor/utilities.css',
     ],
-    'rel'  => ['core', 'ajax'],
-    'version' => '1.0.77',
+    'rel'  => ['core', 'ajax', 'color_picker'],
+        'version' => '1.0.104',
 ));
 
 \CJSCore::RegisterExt('awz.editor.font', array(
@@ -25,10 +25,10 @@ use Bitrix\Main\Loader;
         '/bitrix/css/awz.editor/utilities.css',
     ],
     'rel'  => ['core'],
-    'version' => '1.0.34',
+    'version' => '1.0.37',
 ));
 
-// ленивая регистрация агента расчёта быстрых вариантов (если модуль обновлён без переустановки)
+// Р»РµРЅРёРІР°СЏ СЂРµРіРёСЃС‚СЂР°С†РёСЏ Р°РіРµРЅС‚Р° СЂР°СЃС‡С‘С‚Р° Р±С‹СЃС‚СЂС‹С… РІР°СЂРёР°РЅС‚РѕРІ (РµСЃР»Рё РјРѕРґСѓР»СЊ РѕР±РЅРѕРІР»С‘РЅ Р±РµР· РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРєРё)
 try {
     $awzEditorQuickAgent = '\\Awz\\Editor\\QuickVariantAgent::run();';
     if (\Bitrix\Main\Config\Option::get('awz.editor', 'QUICK_AGENT_INSTALLED', 'N') !== 'Y' && class_exists('\\CAgent')) {
@@ -41,7 +41,7 @@ try {
 } catch (\Throwable $e) {
 }
 
-// ленивая регистрация агента очистки версий (если модуль обновлён без переустановки)
+// Р»РµРЅРёРІР°СЏ СЂРµРіРёСЃС‚СЂР°С†РёСЏ Р°РіРµРЅС‚Р° РѕС‡РёСЃС‚РєРё РІРµСЂСЃРёР№ (РµСЃР»Рё РјРѕРґСѓР»СЊ РѕР±РЅРѕРІР»С‘РЅ Р±РµР· РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРєРё)
 try {
     $awzEditorVerAgent = '\\Awz\\Editor\\Versions::agent();';
     if (\Bitrix\Main\Config\Option::get('awz.editor', 'VERSIONS_AGENT_INSTALLED', 'N') !== 'Y' && class_exists('\\CAgent')) {

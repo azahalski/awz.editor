@@ -16,4 +16,6 @@ abstract class PermissionDictionary
     public const MODULE_ITEM_EDIT = 101;
     public const MODULE_ITEM_DELETE = 102;
     public const MODULE_ITEM_ROLLBACK = 103;
+    public const MODULE_ITEM_ADD = 104;
+    public const MODULE_ITEM_SORT = 105;
 }

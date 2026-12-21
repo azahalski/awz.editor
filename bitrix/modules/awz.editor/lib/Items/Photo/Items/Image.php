@@ -31,6 +31,12 @@ class Image extends ItemBase
         ];
     }
 
+    /** Пресет: картинка-заготовка из ассетов типа (копируется в папку блока при добавлении) */
+    public static function getPreset(): array
+    {
+        return ['params' => ['SRC' => 'preset://image.svg', 'ALT' => 'Изображение']];
+    }
+
     public function handlesWrapClass(): bool
     {
         return true;

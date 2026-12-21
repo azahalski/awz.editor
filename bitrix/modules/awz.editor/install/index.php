@@ -40,6 +40,7 @@ class awz_editor extends CModule
         $this->checkOldInstallTables();
         $this->InstallEvents();
         $this->createAgents();
+        $this->installRoles();
         $this->installIblock();
 
         ModuleManager::RegisterModule($this->MODULE_ID);
@@ -240,6 +241,9 @@ class awz_editor extends CModule
 
     function installIblock()
     {
+        if(!\Bitrix\Main\Loader::includeModule('iblock')){
+            return false;
+        }
         // идемпотентность: при пере-установке (после удаления без инфоблока) существующий не дублируем
         $existingId = 0;
         $res = \CIBlock::GetList([], ['CODE' => 'awz_editor_blocks', 'CHECK_PERMISSIONS' => 'N']);
@@ -309,8 +313,83 @@ class awz_editor extends CModule
         return true;
     }
 
-    function createAgents() {
-        $agents = [
+    /**
+     * Роли по умолчанию (идемпотентно, по имени роли):
+     *  - «Гость» привязана к группе 2 «Все, включая незарегистрированных» (G2),
+     *    право только на просмотр блоков (MODULE_ITEM_VIEW);
+     *  - «Админ» без привязки к группам — все права модуля;
+     *  - «Контент-менеджер» без привязки к группам — права только редактора
+     *    (просмотр и редактирование блоков, прав модуля/удаления/отката нет).
+     * Привязка ролей к группам пользователей — в админке модуля (awz_editor_role_relation).
+     */
+    function installRoles()
+    {
+        $connection = \Bitrix\Main\Application::getConnection();
+        // роли уже созданы ранее (любая из) - не дублируем
+        $exists = $connection->queryScalar("SELECT COUNT('x') FROM awz_editor_role");
+        if ($exists > 0) {
+            // гарантируем только привязку «Гость» к G2 и её право просмотра
+            $guestRoleId = 0;
+            $res = $connection->query("SELECT ID FROM awz_editor_role WHERE NAME='Гость'");
+            if ($row = $res->fetch()) {
+                $guestRoleId = (int)$row['ID'];
+            }
+            if ($guestRoleId > 0) {
+                $this->ensureRoleRelation($connection, $guestRoleId, 'G2');
+                $this->ensureRolePermission($connection, $guestRoleId, \Awz\Editor\Access\Custom\PermissionDictionary::MODULE_ITEM_VIEW);
+            }
+            return true;
+        }
+        // во время установки модуль ещё не зарегистрирован — автозагрузчик классов модуля
+        // не работает, ID прав задаём строками (см. Access\Custom\PermissionDictionary)
+        $allRights = ['96', '97', '98', '99', '100', '101', '102', '103', '104', '105'];
+        $editorRights = ['100', '101'];
+        $roles = [
+            'Гость' => ['relation' => 'G2', 'permissions' => []],
+            'Админ' => ['relation' => '', 'permissions' => $allRights],
+            'Контент-менеджер' => ['relation' => '', 'permissions' => $editorRights],
+        ];
+        foreach ($roles as $name => $role) {
+            $connection->queryExecute("INSERT INTO awz_editor_role (NAME) VALUES ('".$connection->getSqlHelper()->forSql($name)."')");
+            $roleId = (int)$connection->getInsertedId();
+            if ($roleId <= 0) continue;
+            if ($role['relation'] !== '') {
+                $this->ensureRoleRelation($connection, $roleId, $role['relation']);
+            }
+            foreach ($role['permissions'] as $permissionId) {
+                $this->ensureRolePermission($connection, $roleId, $permissionId);
+            }
+        }
+        return true;
+    }
+
+    protected function ensureRoleRelation($connection, int $roleId, string $relation)
+    {
+        $rel = $connection->getSqlHelper()->forSql($relation);
+        $exists = $connection->queryScalar(
+            "SELECT COUNT('x') FROM awz_editor_role_relation WHERE ROLE_ID=".(int)$roleId." AND RELATION='".$rel."'"
+        );
+        if (!$exists) {
+            $connection->queryExecute(
+                "INSERT INTO awz_editor_role_relation (ROLE_ID, RELATION) VALUES (".(int)$roleId.", '".$rel."')"
+            );
+        }
+    }
+
+    protected function ensureRolePermission($connection, int $roleId, string $permissionId)
+    {
+        $pid = $connection->getSqlHelper()->forSql($permissionId);
+        $exists = $connection->queryScalar(
+            "SELECT COUNT('x') FROM awz_editor_permission WHERE ROLE_ID=".(int)$roleId." AND PERMISSION_ID='".$pid."'"
+        );
+        if (!$exists) {
+            $connection->queryExecute(
+                "INSERT INTO awz_editor_permission (ROLE_ID, PERMISSION_ID, VALUE) VALUES (".(int)$roleId.", '".$pid."', 1)"
+            );
+        }
+    }
+
+    function createAgents() {        $agents = [
             ['name' => '\\Awz\\Editor\\QuickVariantAgent::run();', 'interval' => 3600],
             ['name' => '\\Awz\\Editor\\Versions::agent();', 'interval' => 1800],
         ];

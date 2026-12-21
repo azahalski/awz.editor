@@ -16,5 +16,6 @@ class ActionDictionary extends Permission\ActionDictionary
 	public const ACTION_ITEM_EDIT = "ItemEdit";
 	public const ACTION_ITEM_DELETE = "ItemDelete";
 	public const ACTION_ITEM_ROLLBACK = "ItemRollback";
+	public const ACTION_ITEM_ADD = "ItemAdd";
 	/*awz.gen end - !!!nodelete*/
 }

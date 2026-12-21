@@ -31,6 +31,12 @@ class PageEdit
     {
         global $APPLICATION, $USER;
 
+        // режим панели стилей (propPanel): те же параметры, что у контроллера propPanel
+        $prop = trim((string)($_REQUEST['PROP'] ?? 'default'));
+        if ($prop === '') $prop = 'default';
+        $isFull = (string)($_REQUEST['FULL'] ?? 'N') === 'Y';
+        $propMode = isset($_REQUEST['PROP']);
+
         $error = '';
         $item = null;
         $name = '';
@@ -42,6 +48,7 @@ class PageEdit
         $rightsHtml = '';
         $usageHtml = '';
         $nameFieldHtml = '';
+        $propMsg = '';
 
         if (!$USER->IsAuthorized()) {
             $error = 'Требуется авторизация';
@@ -54,17 +61,24 @@ class PageEdit
             } else {
                 $name = (string)$item->getName();
                 $typeTitle = (string)$item::getTitle();
-                $typeClass = $item::class.' ('.$item::getTypeCode().')';
+                $typeClass = $item::class.' ('.$item->getTypeCode().')';
                 // форма строится ДО ShowHead: FileInput/CHTMLEditor регистрируют
                 // свои ассеты в Asset, ShowHead ниже их выведет
-                foreach ($item::getFormConfig() as $code => $field) {
-                    $formHtml .= $item->getEditFieldHtml((string)$code, (array)$field);
+                if ($propMode && !$isFull) {
+                    // только панель стилей выбранного data-prop (и текст поля, если поле текстовое)
+                    $formHtml = $item->getPropPanelHtml($prop, false);
+                    $propMsg = self::buildPropMsgHtml($prop, false);
+                } else {
+                    foreach ($item::getFormConfig() as $code => $field) {
+                        $formHtml .= $item->getEditFieldHtml((string)$code, (array)$field);
+                    }
+                    $rightsHtml = self::buildRightsHtml($item);
+                    $topHtml = $item->getEditPageHeaderHtml();
+                    $sectionHtml = self::buildSectionSelect($item);
+                    $usageHtml = (string)$item->getUsageCount();
+                    $nameFieldHtml = $item->renderNameFieldHtml();
+                    if ($propMode) $propMsg = self::buildPropMsgHtml($prop, true);
                 }
-                $rightsHtml = self::buildRightsHtml($item);
-                $topHtml = $item->getEditPageHeaderHtml();
-                $sectionHtml = self::buildSectionSelect($item);
-                $usageHtml = (string)$item->getUsageCount();
-                $nameFieldHtml = $item->renderNameFieldHtml();
             }
         }
 
@@ -78,8 +92,34 @@ class PageEdit
         //self::$editorExtHtml .= (string)\Bitrix\Main\UI\Extension::getHtml('awz.editor');
         //self::$editorExtHtml .= (string)\Bitrix\Main\UI\Extension::getHtml('awz.editor.font');
 
-        echo self::buildPageHtml($id, $name, $formHtml, $rightsHtml, $error, $typeTitle, $typeClass, $topHtml, $sectionHtml, $usageHtml, $nameFieldHtml);
+        echo self::buildPageHtml($id, $name, $formHtml, $rightsHtml, $error, $typeTitle, $typeClass, $topHtml, $sectionHtml, $usageHtml, $nameFieldHtml, $propMsg, $propMode, $prop);
 
+    }
+
+    /**
+     * Плашка панели стилей: выбранное поле и кнопка «Полные настройки»
+     * (full=1 - все настройки блока) / «Только стили» для полного режима.
+     */
+    protected static function buildPropMsgHtml(string $prop, bool $isFull = false): string
+    {
+        $prop = trim($prop);
+        $isBlock = $prop === '' || $prop === 'default';
+        $label = $isBlock ? 'Оформление блока' : $prop;
+        $msg = $isFull
+            ? 'Показаны все настройки блока.'
+            : ('Показаны только настройки стилей'
+                .($isBlock ? ' блока (оформление).' : ' поля <b>'.htmlspecialcharsbx($label).'</b> (и его текст, если поле текстовое).')
+                .' Остальные настройки блока скрыты.');
+        $url = '/bitrix/admin/awz_editor_block_edit.php?ID='.(int)($_REQUEST['ID'] ?? 0)
+            .'&PROP='.urlencode($prop)
+            .'&lang=ru';
+        $action = $isFull
+            ? '<button type="button" class="awz-prop-only-link" data-prop-url="'.htmlspecialcharsbx($url.'&FULL=N').'">Только стили</button>'
+            : '<button type="button" class="awz-prop-full-link" data-prop-url="'.htmlspecialcharsbx($url.'&FULL=Y').'">Полные настройки</button>';
+        return '<div class="awz-prop-msg">'
+            .'<div class="awz-prop-msg-text">'.$msg.'</div>'
+            .'<div class="awz-prop-msg-actions">'.$action.'</div>'
+            .'</div>';
     }
 
     /** Загрузка блока по id (аналог Controller\Api::loadItem) */
@@ -129,6 +169,7 @@ class PageEdit
             $roles[] = $role;
         }
         if (!$roles) return '';
+        $canEditRight = Access\AccessController::isEditRight();
         // общие права ролей на все блоки: соответствующие переключатели отключаются
         $globalRoles = [
             'view' => Access\AccessController::getPermissionRoles(
@@ -140,9 +181,15 @@ class PageEdit
             'delete' => Access\AccessController::getPermissionRoles(
                 (string)Access\Custom\PermissionDictionary::MODULE_ITEM_DELETE
             ),
+            'rollback' => Access\AccessController::getPermissionRoles(
+                (string)Access\Custom\PermissionDictionary::MODULE_ITEM_ROLLBACK
+            ),
         ];
         $result = '<div class="awz-rights"><b>Права по ролям</b>';
-        $rights = ['view' => 'просмотр', 'edit' => 'редактирование', 'delete' => 'удаление'];
+        if (!$canEditRight) {
+            $result .= ' <span class="awz-rights-ro">(только просмотр)</span>';
+        }
+        $rights = ['view' => 'просмотр', 'edit' => 'редактирование', 'delete' => 'удаление', 'rollback' => 'откат'];
         $result .= '<div class="awz-rights-table"><div class="awz-rights-head">'
             .'<span class="awz-rights-role">Роль</span>';
         foreach ($rights as $label) {
@@ -153,14 +200,27 @@ class PageEdit
         foreach ($roles as $role) {
             $roleKey = (string)$role['NAME'];
             $roleId = (int)$role['ID'];
-            $result .= '<div class="awz-rights-row" data-role="'.htmlspecialcharsbx($roleKey).'">'
+            $isGuestRole = \Awz\Editor\PageRights::isGuestRole($roleKey);
+            $rowClassFull = 'awz-rights-row'.($isGuestRole ? ' awz-rights-row-guest' : '');
+            $result .= '<div class="'.$rowClassFull.'" data-role="'.htmlspecialcharsbx($roleKey).'">'
                 .'<span class="awz-rights-role">'.htmlspecialcharsbx($roleKey).'</span>';
             foreach ($rights as $right => $label) {
                 $inputId = 'awz-rights-'.$idx.'-'.$right;
                 $isGlobal = !empty($globalRoles[$right][$roleId]);
-                $checked = ($isGlobal || ($access[$roleKey][$right] ?? '') === 'Y') ? ' checked' : '';
-                $disabled = $isGlobal ? ' disabled' : '';
-                $title = $isGlobal ? ' title="Право задано глобально для роли"' : '';
+                $checked = ($isGlobal || (($access[$roleKey][$right] ?? '') === 'Y')) ? ' checked' : '';
+                if ($isGuestRole) {
+                    // роль «Гость»: редактируется только право «просмотр»,
+                    // остальные права заблокированы всегда
+                    $disabled = ($canEditRight && $right === 'view') ? '' : ' disabled';
+                    $title = $right === 'view'
+                        ? ''
+                        : ' title="Роль «Гость»: доступен только просмотр"';
+                } else {
+                    // глобально заданное право роли заблокировано для правки,
+                    // неактивные права можно включать/выключать
+                    $disabled = ($canEditRight && !$isGlobal) ? '' : ' disabled';
+                    $title = $isGlobal ? ' title="Право задано глобально для роли"' : '';
+                }
                 $result .= '<div class="form-check form-switch awz-rights-switch">'
                     .'<input class="form-check-input awz-editor-right" type="checkbox" role="switch" data-right="'.$right.'" id="'.$inputId.'"'.$checked.$disabled.$title.'>'
                     .'<label class="form-check-label" for="'.$inputId.'">'.$label.'</label>'
@@ -174,7 +234,7 @@ class PageEdit
     }
 
     /** Полный HTML страницы (стили + ShowHead + форма + JS сохранения) */
-    protected static function buildPageHtml(int $id, string $name, string $formHtml, string $rightsHtml, string $error, string $typeTitle = '', string $typeClass = '', string $topHtml = '', string $sectionHtml = '', string $usageHtml = '', string $nameFieldHtml = ''): string
+    protected static function buildPageHtml(int $id, string $name, string $formHtml, string $rightsHtml, string $error, string $typeTitle = '', string $typeClass = '', string $topHtml = '', string $sectionHtml = '', string $usageHtml = '', string $nameFieldHtml = '', string $propMsg = '', bool $propMode = false, string $prop = 'default'): string
     {
         global $APPLICATION;
         $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'.htmlspecialcharsbx($name ?: 'Блок').'</title>'
@@ -213,7 +273,7 @@ class PageEdit
             .'.awz-rights{margin:16px 0;padding:12px;background:#f4f6f9;border-radius:6px}'
             .'.awz-rights>b{display:block;margin-bottom:8px;color:#222}'
             .'.awz-rights .awz-rights-table{border:1px solid #dbe2ea;border-radius:6px;overflow-x:auto;background:#fff}'
-            .'.awz-rights .awz-rights-head,.awz-rights .awz-rights-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,150px) minmax(170px,190px) minmax(120px,140px);align-items:center;column-gap:16px;padding:8px 12px;min-width:660px;box-sizing:border-box}'
+            .'.awz-rights .awz-rights-head,.awz-rights .awz-rights-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(120px,140px) minmax(150px,170px) minmax(110px,130px) minmax(120px,140px);align-items:center;column-gap:16px;padding:8px 12px;min-width:780px;box-sizing:border-box}'
             .'.awz-rights .awz-rights-head{background:#e9eef5;border-bottom:1px solid #dbe2ea;font-size:11px;font-weight:700;color:#5a6676;text-transform:uppercase;letter-spacing:.5px}'
             .'.awz-rights .awz-rights-row{border-bottom:1px solid #eef2f6;margin:0}'
             .'.awz-rights .awz-rights-row:last-child{border-bottom:0}'
@@ -253,6 +313,7 @@ class PageEdit
                 .'<div class="awz-head-side">'.$topHtml.'</div>'
                 .($usageHtml !== '' ? '<div class="awz-head-usage">Используется раз: <b>'.$usageHtml.'</b></div>' : '')
                 .'</div>'
+                .($propMsg !== '' ? $propMsg : '')
                 .'<form onsubmit="return false;" id="awzEditForm">'
                 .($nameFieldHtml !== '' ? $nameFieldHtml
                     : '<div class="awz-field"><label>Название</label>'
@@ -265,14 +326,14 @@ class PageEdit
                 .'<button type="button" class="awz-btn awz-btn-cancel" id="awzCancel">Отмена</button>'
                 .($id > 0 ? '<a class="awz-admin-link" target="_blank" href="/bitrix/admin/iblock_element_edit.php?ID='.$id.'&IBLOCK_ID='.(int)Iblock::getIblockId().'&active_tab=edit&lang=ru">Редактировать в админ-панели</a>' : '')
                 .'</div></form>'
-                .self::buildPageScript($id, $name);
+                .self::buildPageScript($id, $name, $propMode, $prop);
         }
         $html .= '</body></html>';
         return $html;
     }
 
     /** JS страницы: сбор полей, сохранение itemSave/rightsSave, закрытие слайдера */
-    protected static function buildPageScript(int $id, string $name): string
+    protected static function buildPageScript(int $id, string $name, bool $propMode = false, string $prop = 'default'): string
     {
         $sessid = bitrix_sessid();
         // активный сайт (LID) для BX.message('SITE_ID'): у кастомной страницы нет полного
@@ -289,6 +350,8 @@ class PageEdit
             .'window.awzId = '.(int)$id.';'
             .'window.awzSessid = '.\Bitrix\Main\Web\Json::encode($sessid).';'
             .'window.awzName = '.\Bitrix\Main\Web\Json::encode($name).';'
+            .'window.awzPropMode = '.($propMode ? 'true' : 'false').';'
+            .'window.awzProp = '.\Bitrix\Main\Web\Json::encode($prop).';'
             .'window.awzEditorFix = function(){'
             .'  if (!window.BXHtmlEditor || !BXHtmlEditor.editors) return;'
             .'  Object.keys(BXHtmlEditor.editors).forEach(function(k){'
@@ -415,7 +478,8 @@ class PageEdit
             .'  var fd = new FormData();'
             .'  fd.append("sessid", window.awzSessid);'
             .'  fd.append("id", window.awzId);'
-            .'  fd.append("name", document.getElementById("awzName").value);'
+            .'  var nameEl = document.getElementById("awzName");'
+            .'  fd.append("name", nameEl ? nameEl.value : (window.awzName || ""));'
             .'  var secEl = document.getElementById("awzSection");'
             .'  if (secEl) fd.append("section", secEl.value);'
             .'  Object.keys(data.params).forEach(function(k){ fd.append("params["+k+"]", data.params[k]); });'
@@ -464,9 +528,19 @@ class PageEdit
             .'      }'
             // после сохранения с новыми файлами перезагружаем форму слайдера -
             // у новых изображений появятся поля заголовка/описания
-            .'      if (window.awzHasFiles){ location.reload(); } else { awzClose(); }'
+            .'      if (window.awzHasFiles){ location.reload(); } else if (!window.awzPropMode){ awzClose(); }'
             .'    });'
             .'});'
+            // кнопки панели стилей: «Полные настройки» / «Только стили» - перезагрузка в том же слайдере
+            .'if (!window.awzPropNavInit) { window.awzPropNavInit = 1;'
+            .'  document.addEventListener("click", function(e){'
+            .'    var b = e.target && e.target.closest ? e.target.closest("[data-prop-url]") : null;'
+            .'    if (!b) return;'
+            .'    e.preventDefault();'
+            .'    var u = b.getAttribute("data-prop-url") || "";'
+            .'    if (u) window.location.href = u;'
+            .'  });'
+            .'}'
             .'document.getElementById("awzCancel").addEventListener("click", function(){ awzClose(); });'
 .'if (!window.awzFileDelInit) { window.awzFileDelInit = 1;'
 .'  document.addEventListener("click", function(e){'

@@ -57,7 +57,13 @@ class AdminConfigPermissionsAjaxController extends Controller
 
 	public function deleteAction($roleId)
 	{
-		$this->deleteRole((int) $roleId);
+		$roleId = (int) $roleId;
+		if ($roleId > 0 && $this->isGuestRole($roleId))
+		{
+			$this->errorCollection[] = new Error(Loc::getMessage('AWZ_CONFIG_PERMISSION_ERROR_GUEST'));
+			return;
+		}
+		$this->deleteRole($roleId);
 	}
 
 	public function loadAction()
@@ -116,6 +122,11 @@ class AdminConfigPermissionsAjaxController extends Controller
 
 		if ($roleId === 0)
 		{
+			if (mb_strtolower(trim($roleTitle)) === mb_strtolower('Гость'))
+			{
+				$this->errorCollection[] = new Error(Loc::getMessage('AWZ_CONFIG_PERMISSION_ERROR_GUEST'));
+				return;
+			}
 			try
 			{
 				$roleId = RoleUtil::createRole($roleTitle);
@@ -127,6 +138,14 @@ class AdminConfigPermissionsAjaxController extends Controller
 		}
 
 		if (!$roleId)
+		{
+			return;
+		}
+
+		// роль «Гость» зарезервирована (привязка G2, только просмотр):
+		// глобальные права, название и состав не меняются - настройка
+		// гостевого доступа выполняется в правах конкретной страницы/блока
+		if ($this->isGuestRole($roleId))
 		{
 			return;
 		}
@@ -165,6 +184,23 @@ class AdminConfigPermissionsAjaxController extends Controller
 			$this->errorCollection[] = new Error(Loc::getMessage('AWZ_CONFIG_PERMISSION_ERROR'));
 			return;
 		}
+	}
+
+	private function isGuestRole(int $roleId): bool
+	{
+		try
+		{
+			$row = \Awz\Editor\Access\Tables\RoleTable::query()
+				->addSelect('NAME')
+				->where('ID', '=', $roleId)
+				->fetchObject();
+		}
+		catch (\Throwable $e)
+		{
+			return false;
+		}
+
+		return $row && mb_strtolower(trim((string)$row->getName())) === mb_strtolower('Гость');
 	}
 
 	private function prepareSettings(array $settings): array

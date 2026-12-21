@@ -55,9 +55,30 @@ HTML;
         return 'Баннер: фон-изображение с затемнением, заголовок, описание (HTML), кнопка с иконкой/ссылкой';
     }
 
+    /** У заголовка есть выбор тега (TITLE_TAG) */
+    protected function useTitleTag(): bool
+    {
+        return true;
+    }
+
     public static function getSvg(): string
     {
         return '<svg viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="118" height="68" rx="6" fill="#1b2735"/><rect x="25" y="14" width="70" height="8" rx="3" fill="#fff" opacity=".9"/><rect x="30" y="30" width="60" height="5" rx="2" fill="#fff" opacity=".6"/><rect x="42" y="44" width="36" height="10" rx="3" fill="#2f6db5"/><rect x="48" y="47" width="24" height="4" rx="2" fill="#fff" opacity=".85"/></svg>';
+    }
+
+    /** Пресет: заголовок/описание/кнопка и фон-заготовка из ассетов типа */
+    public static function getPreset(): array
+    {
+        return [
+            'params' => [
+                'TITLE' => 'Заголовок баннера',
+                'CONTENT' => 'Описание баннера. Замените на свой текст.',
+                'BUTTON_TEXT' => 'Подробнее',
+                'BUTTON_LINK' => '#',
+                'ICON' => '<i class="fa-solid fa-arrow-right"></i>',
+            ],
+            'detail_picture' => 'bg.svg',
+        ];
     }
 
     public static function getSettingsConfig(): array
@@ -106,6 +127,12 @@ HTML;
     public function handlesWrapClass(): bool
     {
         return true;
+    }
+
+    /** Дефолт баннера - по центру: 'left' в ALIGN - осмысленное значение, не схлопывать */
+    protected function alignLeftIsDefault(): bool
+    {
+        return false;
     }
 
     /** Не в основных полях формы - рендерится через SB-виджеты */
@@ -350,8 +377,7 @@ HTML;
         [$borderTokens, $borderStyle] = $this->sbFieldBorderStyleParts('', true);
         foreach ($borderTokens as $token) $tokens[] = $token;
         // выравнивание: по умолчанию - по центру (дизайн баннера), переопределяется виджетом «Выравнивание»
-        $alignState = $this->sbCleanAlignState('ALIGN');
-        $hasAlign = false;
+        $alignState = $this->sbCleanAlignState('ALIGN');        $hasAlign = false;
         foreach (self::SB_BPS as $bp) {
             if ((string)($alignState[$bp] ?? '') !== '') { $hasAlign = true; break; }
         }

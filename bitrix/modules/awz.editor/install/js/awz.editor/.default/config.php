@@ -4,7 +4,7 @@ return [
     'namespace' => 'Awz.Editor',
     'module' => 'awz.editor',
     'loading' => 'rel',
-    'rel' => ['core', 'ajax'],
+    'rel' => ['core', 'ajax', 'color_picker'],
     'js' => ['constructor.js', 'site-picker.js', 'site-editor.js', 'panels.js', 'quick-variants.js'],
     'css' => [
         '/bitrix/css/awz.editor/constructor.css',

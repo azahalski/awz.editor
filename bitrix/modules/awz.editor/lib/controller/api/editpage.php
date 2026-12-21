@@ -13,7 +13,151 @@ trait EditPage
     {
         return [
             'editPage' => ['prefilters' => []],
+            'propPanel' => ['prefilters' => []],
+            'propQuick' => ['prefilters' => []],
         ];
+    }
+
+    /**
+     * HTML быстрых действий inline-редактирования текста (размер шрифта, цвет,
+     * межстрочный интервал) + реальное значение текста поля из настроек блока
+     * (getSettingValue: для CONTENT - DETAIL_TEXT; input/textarea берут его, а не
+     * textContent со страницы) + тип контрола control и html_mode/text_type.
+     * GET prop=CODE. Используется кликом по data-prop на сайте (без слайдера).
+     */
+    public function propQuickAction(int $id = 0, string $prop = ''): array
+    {
+        $item = $this->loadItem($id);
+        if (!$item) {
+            return ['error' => 'Блок не найден'];
+        }
+        if (!$item->canEdit()) {
+            return ['error' => 'Доступ запрещен'];
+        }
+        $prop = trim($prop);
+        $config = $item->getPropFieldConfig();
+        $field = isset($config[$prop]) && is_array($config[$prop]) ? $config[$prop] : null;
+        // оформление блока: data-prop="default", совпадает с типом блока или поля
+        // нет в форме блока (обёртки блоков, составные data-prop) - вместо текста
+        // открывается слайдер панели стилей (propPanel)
+        $isBlockDesign = $prop === '' || $prop === 'default'
+            || $prop === strtolower((string)$item::getTypeCode()) || $field === null;
+        $control = $isBlockDesign ? 'default' : $item->getPropFieldControlType($prop);
+        // не текстовое поле (ITEM/ITEMS/ICONS/PLAY_COLOR или TYPE=SB/CUSTOM/FILE/SELECT):
+        // инлайн-редактирование текста для него не открывается - элемент остаётся текстом
+        $nonText = !$isBlockDesign && (
+            !in_array($control, ['input', 'textarea', 'editor'], true)
+            || !empty($field['NO_QUICK'])
+            || $item->propIsNonText($prop)
+        );
+        // реальное значение поля из настроек блока (не из разметки на странице):
+        // HTML-поля (CONTENT из DETAIL_TEXT и т.п.) сохраняют разметку и переносы
+        $raw = $item->getRaw();
+        $textType = strtolower(trim((string)($raw['DETAIL_TEXT_TYPE'] ?? '')));
+        if ($textType !== 'text') $textType = 'html';
+        // конфиг полей блока (только типы) - по нему JS определяет, куда сохранять
+        // текст поля (CONTENT в DETAIL_TEXT или param в PARAMS)
+        $configTypes = [];
+        foreach ($item->getFormConfig() as $code => $cfg) {
+            if (!is_array($cfg)) continue;
+            $configTypes[(string)$code] = ['TYPE' => (string)($cfg['TYPE'] ?? '')];
+        }
+        return [
+            'id' => $id,
+            'prop' => $prop,
+            'html' => $item->getPropHtmlPanel($prop),
+            'value' => ($nonText || $isBlockDesign) ? '' : $item->getSettingValue($prop),
+            'control' => $control,
+            'html_mode' => ($control === 'editor' || $textType === 'html') ? 'Y' : 'N',
+            'text_type' => $textType,
+            'non_text' => $nonText,
+            'editable' => !$nonText,
+            'is_block' => $isBlockDesign,
+            'config' => $configTypes,
+        ];
+    }
+
+    /**
+     * Страница слайдера «Стили выбранного поля/блока»: тот же шаблон слайдера,
+     * но в форме только панель стилей выбранного data-prop (и текста, если поле
+     * текстовое). Сверху - сообщение и кнопка «Полные настройки» (full=1 - вся
+     * форма блока). Сохранение - штатное (itemSave), после него блок обновляется
+     * в родителе (awz-editor:block-saved) и слайдер закрывается.
+     */
+    public function propPanelAction(int $id = 0, string $prop = 'default', string $full = 'N')
+    {
+        $item = $this->loadItem($id);
+        $error = '';
+        if (!$item) {
+            $error = 'Блок не найден';
+            foreach ($this->errorCollection as $err) {
+                $error = $err->getMessage();
+                break;
+            }
+        } elseif (!$item->canEdit()) {
+            $error = 'Доступ запрещен';
+        }
+        $name = $item ? (string)$item->getName() : '';
+        $typeTitle = $item ? (string)$item::getTitle() : '';
+        $typeClass = $item ? $item::class.' ('.$item::getTypeCode().')' : '';
+        $isFull = $full === 'Y';
+        $formHtml = '';
+        $rightsHtml = '';
+        $versionsHtml = '';
+        $topHtml = '';
+        $sectionHtml = '';
+        $usageHtml = '';
+        $nameFieldHtml = '';
+        $propMsg = '';
+        if ($item) {
+            $prop = trim($prop);
+            if ($prop === '') $prop = 'default';
+            if ($isFull) {
+                // полная форма блока (все настройки) - тот же путь, что в editPage
+                $formHtml = $this->buildEditFormHtml($item);
+                $rightsHtml = $this->buildRightsHtml($item, 'awz-rights-row');
+                $topHtml = $item->getEditPageHeaderHtml();
+                $sectionHtml = $this->buildSectionSelect($item);
+                $usageHtml = (string)$item->getUsageCount();
+                $nameFieldHtml = $item->renderNameFieldHtml();
+                $propMsg = $this->buildPropMsgHtml($prop, true);
+            } else {
+                $formHtml = $item->getPropPanelHtml($prop, false);
+                $propMsg = $this->buildPropMsgHtml($prop, false);
+            }
+        }
+
+        $html = $this->buildPageHtml($id, $name, $formHtml, $rightsHtml, $error, $typeTitle, $typeClass, $topHtml, $sectionHtml, $usageHtml, $versionsHtml, $nameFieldHtml, $propMsg, true, $prop);
+
+        $response = new \Bitrix\Main\HttpResponse();
+        $response->setContent($html);
+        $response->addHeader('Content-Type', 'text/html; charset=utf-8');
+        $response->addHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $response->addHeader('Pragma', 'no-cache');
+        return $response;
+    }
+
+    /**
+     * Сообщение-плашка панели стилей: выбранное поле и кнопка «Полные настройки»
+     * (full=1 - все настройки блока). Для полного режима - ссылка «только стили».
+     */
+    protected function buildPropMsgHtml(string $prop, bool $isFull = false): string
+    {
+        $prop = trim($prop);
+        $isBlock = $prop === '' || $prop === 'default';
+        $label = $isBlock ? 'Оформление блока' : $prop;
+        $msg = $isFull
+            ? 'Показаны все настройки блока.'
+            : ('Показаны только настройки стилей'
+                .($isBlock ? ' блока (оформление).' : ' поля <b>'.htmlspecialcharsbx($label).'</b> (и его текст, если поле текстовое).')
+                .' Остальные настройки блока скрыты.');
+        $action = $isFull
+            ? '<button type="button" class="awz-prop-only-link" data-prop-only="1">Только стили</button>'
+            : '<button type="button" class="awz-prop-full-link" data-prop-full="1">Полные настройки</button>';
+        return '<div class="awz-prop-msg">'
+            .'<div class="awz-prop-msg-text">'.$msg.'</div>'
+            .'<div class="awz-prop-msg-actions">'.$action.'</div>'
+            .'</div>';
     }
 
     /** Страница редактирования блока для слайдера */
@@ -57,6 +201,15 @@ trait EditPage
             $nameFieldHtml = $item->renderNameFieldHtml();
             // версионность: список снимков блока с кнопками отката (право ItemRollback)
             $versionsHtml = $this->buildVersionsHtml($item);
+            // строка предпросмотра отката (заполняется по клику «Откатить» через versionPreview)
+            $versionsHtml .= '<div id="awzVerPreview" class="awz-ver-preview" style="display:none">'
+                .'<div class="awz-ver-preview-head"><b>Предпросмотр отката блока</b>'
+                .'<span class="awz-ver-preview-ver" id="awzVerPreviewVer"></span>'
+                .'<button type="button" class="awz-btn awz-btn-cancel awz-ver-cancel" id="awzVerCancel">Отмена</button>'
+                .'<button type="button" class="awz-btn awz-btn-ok awz-ver-confirm" id="awzVerConfirm">Подтвердить откат</button></div>'
+                .'<div class="awz-ver-preview-msg" id="awzVerPreviewMsg"></div>'
+                .'<div class="awz-ver-preview-body" id="awzVerPreviewBody"></div>'
+                .'</div>';
         }
 
         $html = $this->buildPageHtml($id, $name, $formHtml, $rightsHtml, $error, $typeTitle, $typeClass, $topHtml, $sectionHtml, $usageHtml, $versionsHtml, $nameFieldHtml);
@@ -135,11 +288,8 @@ trait EditPage
     }
 
     /** Пролог для голого iframe: ядро BX + стандартный загрузчик FileInput, детерминированно */
-    protected function buildPrologScripts(): string
+    protected function buildPrologScripts(bool $withEditorAssets = false): string
     {
-        static $done = false;
-        if ($done || !class_exists('CJSCore')) return '';
-        $done = true;
         // 1) базовые языковые сообщения сразу после ядра: их читают core_window/core_fileinput при загрузке
         $msg = '<script type="text/javascript">'
             .'(function(){'
@@ -207,11 +357,27 @@ trait EditPage
                 $head .= (string)\Bitrix\Main\UI\Extension::getHtml($ext);
             } catch (\Throwable $e) {}
         }
+        // 7) стили и скрипты редактора (панель «Стили» - .awz-sb/.awz-ctl из constructor.css,
+        // виджеты panels.js/quick-variants.js): в iframe слайдера расширение не подключается
+        // через CJSCore - выводим файлы напрямую (те же, что в ItemBase::sbAssets).
+        // $withEditorAssets=false (формат editPage - его грузит штатный слайдер) - только
+        // self-contained propPanel: там показывается вёрстка панели стилей и виджеты
+        if ($withEditorAssets) {
+            foreach (['/bitrix/css/awz.editor/constructor.css', '/bitrix/css/awz.editor/font.css'] as $href) {
+                if (strpos($head, $href) !== false) continue;
+                $head .= '<link href="'.$href.'" type="text/css" rel="stylesheet">';
+            }
+            foreach (['/bitrix/js/awz.editor/.default/panels.js', '/bitrix/js/awz.editor/.default/quick-variants.js'] as $src) {
+                $needle = basename($src);
+                if (strpos($head, $needle) !== false) continue;
+                $head .= '<script type="text/javascript" src="'.$src.'"></script>';
+            }
+        }
         return $head;
     }
 
     /** Полный HTML страницы (стили + форма + версии + JS сохранения) */
-    protected function buildPageHtml(int $id, string $name, string $formHtml, string $rightsHtml, string $error, string $typeTitle = '', string $typeClass = '', string $topHtml = '', string $sectionHtml = '', string $usageHtml = '', string $versionsHtml = '', string $nameFieldHtml = ''): string
+    protected function buildPageHtml(int $id, string $name, string $formHtml, string $rightsHtml, string $error, string $typeTitle = '', string $typeClass = '', string $topHtml = '', string $sectionHtml = '', string $usageHtml = '', string $versionsHtml = '', string $nameFieldHtml = '', string $propMsg = '', bool $propMode = false, string $prop = 'default'): string
     {
         // лого редактора (svg-файл из css модуля)
 
@@ -278,6 +444,21 @@ trait EditPage
             .'.awz-versions-user{color:#5a6676;flex:0 0 auto;white-space:nowrap}'
             .'.awz-versions-comment{color:#98a1ad;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
             .'.awz-versions-row .awz-btn{margin-left:auto;padding:5px 14px;font-size:12px;flex:0 0 auto}'
+            .'.awz-ver-preview{margin:12px 0;padding:12px;border:2px solid #c00;border-radius:6px;background:#fff8f8}'
+            .'.awz-ver-preview-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:#c00;flex-wrap:wrap}'
+            .'.awz-ver-preview-head b{font-size:15px}'
+            .'.awz-ver-preview-ver{color:#555;font-size:12px;flex:1}'
+            .'.awz-ver-preview-head .awz-ver-confirm{background:#c00;color:#fff}'
+            .'.awz-ver-preview-head .awz-ver-confirm:disabled{opacity:.6;cursor:default}'
+            .'.awz-ver-preview-msg{font-size:13px;color:#333;margin-bottom:8px}'
+            .'.awz-ver-preview-body{border:1px dashed #c00;border-radius:4px;padding:8px;background:#fff;min-height:60px;overflow:auto}'
+            .'.awz-ver-preview-body .awz-editor-block{position:relative;min-height:40px}'
+            .'.awz-prop-msg{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:10px 14px;background:#f4f7fc;border:1px solid #d5dfef;border-radius:6px;font-size:13px;color:#333}'
+            .'.awz-prop-msg-text{flex:1;min-width:220px;line-height:1.4}'
+            .'.awz-prop-msg-actions{flex:0 0 auto}'
+            .'.awz-prop-full-link,.awz-prop-only-link{display:inline-block;padding:6px 14px;border-radius:4px;font-size:12px;text-decoration:none;cursor:pointer;white-space:nowrap}'
+            .'.awz-prop-full-link{background:#2f6db5;color:#fff}.awz-prop-full-link:hover{background:#245a96}'
+            .'.awz-prop-only-link{background:#e9edf2;color:#333}.awz-prop-only-link:hover{background:#dee4ec}'
             .'.awz-error{color:#c00;padding:12px}'
             .'.awz-btns{margin-top:24px;display:flex;gap:12px}'
             .'.awz-btn{padding:9px 26px;border:0;border-radius:4px;font:inherit;cursor:pointer}'
@@ -286,7 +467,7 @@ trait EditPage
             .'.awz-admin-link:hover{text-decoration:underline}'
             .Item::getPreviewFieldCss()
             .'</style>'
-            .$this->buildPrologScripts()
+            .$this->buildPrologScripts($propMode)
             .'</head><body>';
         if ($error !== '') {
             $html .= '<div class="awz-error">'.htmlspecialcharsbx($error).'</div>';
@@ -303,6 +484,7 @@ trait EditPage
                 .'<div class="awz-head-side">'.$topHtml.'</div>'
                 .($usageHtml !== '' ? '<div class="awz-head-usage">Используется раз: <b>'.$usageHtml.'</b></div>' : '')
                 .'</div>'
+                .($propMsg !== '' ? $propMsg : '')
                 .'<form onsubmit="return false;" id="awzEditForm">'
                 .($nameFieldHtml !== '' ? $nameFieldHtml
                     : '<div class="awz-field"><label>Название</label>'
@@ -316,38 +498,81 @@ trait EditPage
                 .'<button type="button" class="awz-btn awz-btn-cancel" id="awzCancel">Отмена</button>'
                 .($id > 0 ? '<a class="awz-admin-link" target="_blank" href="/bitrix/admin/iblock_element_edit.php?ID='.$id.'&IBLOCK_ID='.(int)\Awz\Editor\Iblock::getIblockId().'&active_tab=edit&lang=ru">Редактировать в админ-панели</a>' : '')
                 .'</div></form>'
-                .$this->buildPageScript($id, $name);
+                .$this->buildPageScript($id, $name, $propMode, $prop);
         }
         $html .= '</body></html>';
         return $html;
     }
 
     /** JS страницы: сбор полей, сохранение itemSave/rightsSave, откат версии, закрытие слайдера */
-    protected function buildPageScript(int $id, string $name): string
+    protected function buildPageScript(int $id, string $name, bool $propMode = false, string $prop = 'default'): string
     {
         $sessid = bitrix_sessid();
         return '<script>'
             .'window.awzId = '.(int)$id.';'
             .'window.awzSessid = '.\Bitrix\Main\Web\Json::encode($sessid).';'
             .'window.awzName = '.\Bitrix\Main\Web\Json::encode($name).';'
-            // откат версии блока: подтверждение, versionRestore, обновление блока на сайте и перезагрузка формы
+            .'window.awzPropMode = '.($propMode ? 'true' : 'false').';'
+            .'window.awzProp = '.\Bitrix\Main\Web\Json::encode($prop).';'
+            // откат версии блока: СНАЧАЛА предпросмотр (versionPreview + рендер снимка без записи),
+            // потом подтверждение (versionRestore)
             .'document.addEventListener("click", function(e){'
             .'  var b = e.target && e.target.closest ? e.target.closest(".awz-ver-restore") : null;'
             .'  if (!b) return;'
             .'  e.preventDefault();'
-            .'  if (!confirm("Откатить блок к этой версии? Текущее состояние сохранится как новая версия.")) return;'
-            .'  b.disabled = true;'
+            .'  var versionId = b.getAttribute("data-version-id");'
+            .'  openVerPreview(versionId, b);'
+            .'});'
+            .'function openVerPreview(versionId, btn){'
+            .'  var box = document.getElementById("awzVerPreview");'
+            .'  if (!box) return;'
+            .'  if (btn) btn.disabled = true;'
             .'  var fd = new FormData();'
             .'  fd.append("sessid", window.awzSessid);'
-            .'  fd.append("versionId", b.getAttribute("data-version-id"));'
+            .'  fd.append("versionId", versionId);'
+            .'  awzPost("versionPreview", fd).then(function(res){'
+            .'    if (btn) btn.disabled = false;'
+            .'    if (res.status !== "success" || !res.data){ alert((res.errors||[]).map(function(e){return e.message;}).join("\\n") || "Preview error"); return; }'
+            .'    var d = res.data;'
+            .'    var v = d.version || {};'
+            .'    document.getElementById("awzVerPreviewVer").innerHTML = "Версия <b>#" + parseInt(v.num, 10) + "</b>"'
+            .'      + (v.date ? " от " + escVerHtml((v.date || "").replace("T", " ")) : "")'
+            .'      + (v.user ? ", автор: " + escVerHtml(v.user) : "")'
+            .'      + (v.comment ? ", комментарий: «" + escVerHtml(v.comment) + "»" : "");'
+            .'    document.getElementById("awzVerPreviewMsg").innerHTML = "Ниже — как блок будет выглядеть после отката. "'
+            .'      + (v.name ? "Название: «" + escVerHtml(v.name) + "». " : "")'
+            .'      + "Данные не изменятся, пока вы не нажмёте «Подтвердить откат». Текущее состояние сохранится как новая версия."'
+            .'      + (d.exists === false ? " Исходный блок не найден и будет пересоздан из снимка." : "");'
+            .'    var body = document.getElementById("awzVerPreviewBody");'
+            .'    body.innerHTML = d.html || "<div style=\\"padding:12px;color:#8a93a0\\">Не удалось отрендерить блок из снимка</div>";'
+            .'    box.setAttribute("data-version-id", versionId);'
+            .'    box.style.display = "block";'
+            .'    try { box.scrollIntoView({behavior: "smooth", block: "center"}); } catch(e2) { box.scrollIntoView(); }'
+            .'  }).catch(function(){ if (btn) btn.disabled = false; alert("Ошибка запроса версии"); });'
+            .'}'
+            .'function escVerHtml(s){ var m = {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}; return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return m[c]; }); }'
+            .'var verCancel = document.getElementById("awzVerCancel");'
+            .'if (verCancel) verCancel.addEventListener("click", function(){'
+            .'  var box = document.getElementById("awzVerPreview");'
+            .'  if (box) box.style.display = "none";'
+            .'});'
+            .'var verConfirm = document.getElementById("awzVerConfirm");'
+            .'if (verConfirm) verConfirm.addEventListener("click", function(){'
+            .'  var box = document.getElementById("awzVerPreview");'
+            .'  var versionId = box ? box.getAttribute("data-version-id") : "";'
+            .'  if (!versionId) return;'
+            .'  verConfirm.disabled = true; verConfirm.textContent = "Откат…";'
+            .'  var fd = new FormData();'
+            .'  fd.append("sessid", window.awzSessid);'
+            .'  fd.append("versionId", versionId);'
             .'  awzPost("versionRestore", fd).then(function(res){'
-            .'    if (res.status !== "success"){ alert((res.errors||[]).map(function(e){return e.message;}).join("\\n") || "Restore error"); b.disabled = false; return; }'
+            .'    if (res.status !== "success"){ alert((res.errors||[]).map(function(e){return e.message;}).join("\\n") || "Restore error"); verConfirm.disabled = false; verConfirm.textContent = "Подтвердить откат"; return; }'
             .'    try {'
             .'      var restoredId = (res.data && res.data.item_id) || window.awzId;'
             .'      window.top.document.dispatchEvent(new CustomEvent("awz-editor:block-saved", {detail: {id: restoredId}}));'
             .'    } catch(e) {}'
             .'    window.location.reload();'
-            .'  }).catch(function(){ b.disabled = false; });'
+            .'  }).catch(function(){ verConfirm.disabled = false; verConfirm.textContent = "Подтвердить откат"; });'
             .'});'
             .'function awzEditorFix(){'
             .'  if (!window.BXHtmlEditor || !BXHtmlEditor.editors) return;'
@@ -381,9 +606,14 @@ trait EditPage
             .'  var access = {};'
             .'  document.querySelectorAll(".awz-rights-row").forEach(function(row){'
             .'    var role = row.getAttribute("data-role");'
+            .'    var isGuestRow = row.classList.contains("awz-rights-row-guest");'
             .'    access[role] = {};'
             .'    row.querySelectorAll(".awz-editor-right").forEach(function(chk){'
-            .'      access[role][chk.getAttribute("data-right")] = chk.checked ? "Y" : "";'
+            .'      var r = chk.getAttribute("data-right");'
+            // роль «Гость»: выключенный просмотр сохраняем как явное "N" (иначе
+            // сработал бы глобальный просмотр роли), остальные права - пусто
+            .'      var v = chk.checked ? "Y" : (isGuestRow && r === "view" ? "N" : "");'
+            .'      access[role][r] = v;'
             .'    });'
             .'  });'
             // ITEMS[<fileId>][TITLE|TEXT]: PHP не парсит вложенные скобки в ключах -
@@ -452,6 +682,9 @@ trait EditPage
             .'  });'
             .'}'
             .'document.getElementById("awzSave").addEventListener("click", function(){'
+            // режим панели стилей: сохраняем только параметры (без названия/раздела/прав),
+            // после сохранения обновляем блок в родителе и остаёмся в панели стилей
+            .'  var propMode = !!(window.awzPropMode);'
             .'  var data = awzCollect();'
             // мультизагрузчик FileInput создает дескрипторы файлов с одинаковыми ключами
             // file[CODE][name|type|tmp_name|size] - раскладываем по слотам file[CODE][<slot>][...]
@@ -467,7 +700,8 @@ trait EditPage
             .'  var fd = new FormData();'
             .'  fd.append("sessid", window.awzSessid);'
             .'  fd.append("id", window.awzId);'
-            .'  fd.append("name", document.getElementById("awzName").value);'
+            .'  var nameEl = document.getElementById("awzName");'
+            .'  fd.append("name", nameEl ? nameEl.value : (window.awzName || ""));'
             .'  var secEl = document.getElementById("awzSection");'
             .'  if (secEl) fd.append("section", secEl.value);'
             .'  Object.keys(data.params).forEach(function(k){ fd.append("params["+k+"]", data.params[k]); });'
@@ -501,9 +735,28 @@ trait EditPage
             .'      } catch(e) {'
             .'        window.top.location.reload();'
             .'      }'
-            .'      awzClose();'
+            // остаёмся в панели стилей: форма и так содержит только её контролы
+            .'      if (!window.awzPropMode) awzClose();'
             .'    });'
             .'});'
+            // кнопка «Полные настройки»: перезагружаем тот же слайдер со всеми настройками блока
+            .'if (!window.awzPropLinkInit) { window.awzPropLinkInit = 1;'
+            .'  document.addEventListener("click", function(e){'
+            .'    var b = e.target && e.target.closest ? e.target.closest("[data-prop-full]") : null;'
+            .'    if (!b) return;'
+            .'    e.preventDefault();'
+            .'    try { window.location.href = "/bitrix/services/main/ajax.php?action=awz%3Aeditor.api.editor.propPanel&id=" + encodeURIComponent(window.awzId) + "&prop=" + encodeURIComponent(window.awzProp || "default") + "&full=Y"; } catch(e2) {}'
+            .'  });'
+            .'}'
+            // кнопка «Только стили»: возврат к панели стилей выбранного поля
+            .'if (!window.awzPropOnlyInit) { window.awzPropOnlyInit = 1;'
+            .'  document.addEventListener("click", function(e){'
+            .'    var b = e.target && e.target.closest ? e.target.closest("[data-prop-only]") : null;'
+            .'    if (!b) return;'
+            .'    e.preventDefault();'
+            .'    try { window.location.href = "/bitrix/services/main/ajax.php?action=awz%3Aeditor.api.editor.propPanel&id=" + encodeURIComponent(window.awzId) + "&prop=" + encodeURIComponent(window.awzProp || "default") + "&full=N"; } catch(e2) {}'
+            .'  });'
+            .'}'
             .'document.getElementById("awzCancel").addEventListener("click", function(){ awzClose(); });'
             // удаление файла: своя кнопка выставляет file_del[CODE]=Y и очищает скрытые инпуты file[CODE]
             .'if (!window.awzFileDelInit) { window.awzFileDelInit = 1;'

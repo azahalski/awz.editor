@@ -80,7 +80,7 @@ trait Sections
         if ($rest) {
             $result[] = ['id' => 'other', 'name' => 'Другое', 'items' => $rest];
         }
-        // разделы, созданные в админке
+        // разделы, созданные в админке (системный ИБ блоков и другие ИБ)
         foreach (Section::getList() as $section) {
             $items = [];
             foreach ($section->getItems() as $row) {
@@ -147,7 +147,9 @@ trait Sections
             'PROPERTY_VALUES' => [
                 'TYPE' => 'page',
                 'PARAMS' => \Bitrix\Main\Web\Json::encode([]),
-                'ACCESS' => \Bitrix\Main\Web\Json::encode([]),
+                // права новой страницы: просмотр явно включен для всех ролей,
+                // остальные права не заданы - действуют глобальные настройки роли
+                'ACCESS' => \Bitrix\Main\Web\Json::encode(\Awz\Editor\PageRights::defaultAccess()),
             ],
         ]);
         if (!$id) {
