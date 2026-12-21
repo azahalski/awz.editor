@@ -5,15 +5,15 @@
   },
   "current_state": {
     "status": "needs_review",
-    "last_run_id": "awz.editor-1797775782",
+    "last_run_id": "awz.editor-1797827471",
     "archive_sha256": null,
-    "open_findings": 0,
+    "open_findings": 13,
     "blocking_findings_open": 0,
     "false_positive_findings": 0,
-    "accepted_risk_findings": 11,
-    "fixed_findings": 0,
+    "accepted_risk_findings": 0,
+    "fixed_findings": 11,
     "removed_findings": 0,
-    "total_findings": 11
+    "total_findings": 24
   },
   "runs": [
     {
@@ -51,6 +51,24 @@
         "reopened_findings": 0,
         "resolved_since_previous_run": 0
       }
+    },
+    {
+      "run_id": "awz.editor-1797827471",
+      "created_at": "2026-12-21T04:32:37+00:00",
+      "archive_sha256": null,
+      "scanner_request_id": "awz.editor-1797827471",
+      "input_summary": "Обнаружено 13 уязвимостей в 10 файлах при анализе 103 целевых файлов модуля. Максимальная severity: medium. Подтверждены находки прошлого скана (styleSet* без авторизации и SQL-конкатенация в stylesets.php; Path Traversal/Info Disclosure в Component::getStdParams; Insecure File Upload в fileInputFileArray/Video saveFiles; editor-контролируемый XSS в TextBlock/Banner/ItemBase; McpTools::callAction без префильтров; editPage/propPanel/propQuick с пустыми prefilters; admin-страница только с IsAuthorized). Новые находки: blockVersionHtmlAction без какой-либо проверки прав (IDOR, medium) и debug-логирование POST-контекста в web-доступный лог (low). Ложные срабатывания recon: Regex injection-сигналы (паттерны статические, переменная — только subject), OS command-сигналы (ORM ->exec()/JS RegExp.exec), unserialize отсутствует (Json::decode), компонент editor.config.permissions/ajax.php защищён Authentication+Csrf+processBeforeAction (checkPermissions), options.php защищён sessid+IsAdmin/isEditSettings, file_put_contents/file_get_contents в QuickVariantAgent/Versions — state-файлы курсора в /upload/awz.editor, SSRF/XXE/SSTI/secrets-сигналы отсутствуют.",
+      "summary": {
+        "current_scan_findings": 13,
+        "severity_counts": {
+          "medium": 8,
+          "low": 5
+        },
+        "new_findings": 13,
+        "still_open_findings": 0,
+        "reopened_findings": 0,
+        "resolved_since_previous_run": 11
+      }
     }
   ],
   "findings": [
@@ -59,18 +77,15 @@
       "fingerprint": "c61df86698075c6f723b5bc2281811f3",
       "type": "Authentication Bypass",
       "severity": "medium",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/controller/api/stylesets.php",
         "line": "19-26,56-90"
       },
-      "current_location": {
-        "file": "lib/controller/api/stylesets.php",
-        "line": "19-26,56-90"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/controller/api/stylesets.php",
         "line": "19-26,56-90",
@@ -126,26 +141,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00002",
       "fingerprint": "6bff46fe7c6616118bd71c8d327bb843",
       "type": "SQL Injection",
       "severity": "medium",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/controller/api/stylesets.php",
         "line": "68-78"
       },
-      "current_location": {
-        "file": "lib/controller/api/stylesets.php",
-        "line": "68-78"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/controller/api/stylesets.php",
         "line": "68-78",
@@ -201,26 +224,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00003",
       "fingerprint": "43d94bc9aae21594c56826db1139deab",
       "type": "Path Traversal",
       "severity": "medium",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/Items/Base/Items/Component.php",
         "line": "131-138,179-206,320-378"
       },
-      "current_location": {
-        "file": "lib/Items/Base/Items/Component.php",
-        "line": "131-138,179-206,320-378"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/Items/Base/Items/Component.php",
         "line": "131-138,179-206,320-378",
@@ -276,26 +307,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00004",
       "fingerprint": "75e9f51400cfe5749a65e72d03107e4e",
       "type": "Information Disclosure",
       "severity": "low",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/Items/Base/Items/Component.php",
         "line": "176-206"
       },
-      "current_location": {
-        "file": "lib/Items/Base/Items/Component.php",
-        "line": "176-206"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/Items/Base/Items/Component.php",
         "line": "176-206",
@@ -351,26 +390,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00005",
       "fingerprint": "1aa942e6fe6d08bca2890cd343262954",
       "type": "Insecure File Upload",
       "severity": "medium",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/ItemBase.php",
         "line": "293-347,354-442"
       },
-      "current_location": {
-        "file": "lib/ItemBase.php",
-        "line": "293-347,354-442"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/ItemBase.php",
         "line": "293-347,354-442",
@@ -426,26 +473,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00006",
       "fingerprint": "c5dca174ecc112a742406e4764fdc7b7",
       "type": "Cross-Site Scripting",
       "severity": "low",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/ItemBase.php",
         "line": "701-744,758-793,1586-1615,1452-1581"
       },
-      "current_location": {
-        "file": "lib/ItemBase.php",
-        "line": "701-744,758-793,1586-1615,1452-1581"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/ItemBase.php",
         "line": "701-744,758-793,1586-1615,1452-1581",
@@ -501,26 +556,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00007",
       "fingerprint": "8107f516f016a91f9bcf0865ef72f28f",
       "type": "Cross-Site Scripting",
       "severity": "low",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/Items/Base/Items/TextBlock.php",
         "line": "199-200,262,288,293,297-299"
       },
-      "current_location": {
-        "file": "lib/Items/Base/Items/TextBlock.php",
-        "line": "199-200,262,288,293,297-299"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/Items/Base/Items/TextBlock.php",
         "line": "199-200,262,288,293,297-299",
@@ -576,26 +639,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00008",
       "fingerprint": "121e49ce7f4619e7b8f10c74635607aa",
       "type": "Cross-Site Scripting",
       "severity": "low",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/Items/Banners/Items/Banner.php",
         "line": "331-332,404-406,417,424,468,476-480"
       },
-      "current_location": {
-        "file": "lib/Items/Banners/Items/Banner.php",
-        "line": "331-332,404-406,417,424,468,476-480"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/Items/Banners/Items/Banner.php",
         "line": "331-332,404-406,417,424,468,476-480",
@@ -651,26 +722,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00009",
       "fingerprint": "57ea6f2042cac55adef282f32fe99dac",
       "type": "Authentication Bypass",
       "severity": "medium",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "admin/awz_editor_block_edit.php",
         "line": "30-83,86-101,491"
       },
-      "current_location": {
-        "file": "admin/awz_editor_block_edit.php",
-        "line": "30-83,86-101,491"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "admin/awz_editor_block_edit.php",
         "line": "30-83,86-101,491",
@@ -726,26 +805,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00010",
       "fingerprint": "0297f97afd9178daf2f24ffbe0818bfa",
       "type": "Authentication Bypass",
       "severity": "medium",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/McpTools.php",
         "line": "26-76,157-185"
       },
-      "current_location": {
-        "file": "lib/McpTools.php",
-        "line": "26-76,157-185"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/McpTools.php",
         "line": "26-76,157-185",
@@ -801,26 +888,34 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
         }
-      ]
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
     },
     {
       "journal_finding_id": "JF-00011",
       "fingerprint": "b6c02a6fcb0d44aa5d0c2f1f462aa214",
       "type": "Authentication Bypass",
       "severity": "medium",
-      "status": "accepted_risk",
+      "status": "fixed",
       "first_seen_run_id": "awz.editor-1797775782",
       "last_seen_run_id": "awz.editor-1797775782",
-      "resolved_run_id": null,
+      "resolved_run_id": "awz.editor-1797827471",
       "original_location": {
         "file": "lib/controller/api/editpage.php",
         "line": "10-17,20-71"
       },
-      "current_location": {
-        "file": "lib/controller/api/editpage.php",
-        "line": "10-17,20-71"
-      },
+      "current_location": null,
       "latest_vulnerability": {
         "file": "lib/controller/api/editpage.php",
         "line": "10-17,20-71",
@@ -876,6 +971,680 @@
           "status": "accepted_risk",
           "note": "",
           "author": "Andrew Zahalski"
+        },
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "resolved",
+          "at": "2026-12-21T04:32:37+00:00",
+          "status": "fixed"
+        }
+      ],
+      "resolution": {
+        "type": "not_reproduced_after_rescan",
+        "resolved_in_run": "awz.editor-1797827471",
+        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
+      }
+    },
+    {
+      "journal_finding_id": "JF-00012",
+      "fingerprint": "83973d53c0090f9333669c59fea43ec1",
+      "type": "Authentication Bypass",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/controller/api/stylesets.php",
+        "line": "19-26,40-90"
+      },
+      "current_location": {
+        "file": "lib/controller/api/stylesets.php",
+        "line": "19-26,40-90"
+      },
+      "latest_vulnerability": {
+        "file": "lib/controller/api/stylesets.php",
+        "line": "19-26,40-90",
+        "type": "Authentication Bypass",
+        "severity": "medium",
+        "description": "Подтверждена. Экшены styleSetList/styleSetSave/styleSetDelete объявлены с 'prefilters' => [] (строки 22-24): пустой массив полностью заменяет дефолтные prefilters контроллера Awz\\Editor\\Controller\\Api (lib/controller/api.php:20-25, где Authentication унаследован от parent + Csrf), поэтому Authentication/Csrf не применяются, а getDefaultPreFilters при явном 'prefilters' не вызывается. Ни в styleSetListAction (40-53), ни в styleSetSaveAction (56-80), ни в styleSetDeleteAction (83-90) нет проверки прав (AccessController::isEditSettings/ViewSettings отсутствуют). Неаутентифицированный атакующий может: прочитать все наборы стилей (SELECT из awz_editor_style_set), создать произвольный набор или перезаписать/удалить любой существующий (INSERT/UPDATE/DELETE). Значения наборов применяются ко всем связанным блокам (ItemBase::sbApplyStyleSets), т.е. подмена JSON-стилей меняет оформление публичных страниц.",
+        "recommendation": "Вернуть дефолтные фильтры: не переопределять prefilters пустым массивом (унаследовать getDefaultPreFilters с Authentication + Csrf) либо явно указать ActionFilter\\Authentication и HttpMethod(POST) + Csrf для styleSetSave/styleSetDelete. Добавить проверку прав: AccessController::isEditSettings() для save/delete, isViewSettings() для list.",
+        "fix": "Before:\n'styleSetList' => ['prefilters' => []],\n'styleSetSave' => ['prefilters' => []],\n'styleSetDelete' => ['prefilters' => []],\n...\npublic function styleSetSaveAction(int $id = 0, string $name = '', string $data = ''): array { /* без проверки прав */ }\n\nAfter:\n'styleSetList' => ['prefilters' => [new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication()]],\n'styleSetSave' => ['prefilters' => [new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication(), new \\Bitrix\\Main\\Engine\\ActionFilter\\HttpMethod(['POST']), new \\Bitrix\\Main\\Engine\\ActionFilter\\Csrf()]],\n'styleSetDelete' => ['prefilters' => [new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication(), new \\Bitrix\\Main\\Engine\\ActionFilter\\HttpMethod(['POST']), new \\Bitrix\\Main\\Engine\\ActionFilter\\Csrf()]],\n...\npublic function styleSetSaveAction(int $id = 0, string $name = '', string $data = ''): array {\n    if (!\\Awz\\Editor\\Access\\AccessController::isEditSettings()) {\n        $this->errorCollection[] = new \\Bitrix\\Main\\Error('Access denied');\n        return null;\n    }\n    ...\n}",
+        "reviewed": {
+          "oldSeverity": "medium",
+          "newSeverity": "medium",
+          "changed": false,
+          "category": "authenticated-or-limited-authorization-bypass",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "verify-on-latest-version",
+          "confidence": "medium",
+          "rationale": "Set to medium because the finding describes authorization bypass or privilege misuse, but not a direct high-impact IDOR, financial bug, or confirmed account takeover in the journal text."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/controller/api/stylesets.php",
+            "line": "19-26,40-90"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00013",
+      "fingerprint": "f3a2d89094a4ccdf1842583b9f536c67",
+      "type": "SQL Injection",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/controller/api/stylesets.php",
+        "line": "68-78"
+      },
+      "current_location": {
+        "file": "lib/controller/api/stylesets.php",
+        "line": "68-78"
+      },
+      "latest_vulnerability": {
+        "file": "lib/controller/api/stylesets.php",
+        "line": "68-78",
+        "type": "SQL Injection",
+        "severity": "medium",
+        "description": "Подозрение: SQL-запросы собираются конкатенацией строк — NAME и DATA подставляются в UPDATE/INSERT через getSqlHelper()->forSql() (строки 69-71, 73-75). forSql() экранирует кавычки, поэтому прямая инъекция через значения сейчас не подтверждена, однако (1) используются строковые запросы вместо параметризации, (2) экшен styleSetSaveAction не требует авторизации (см. отдельную запись Authentication Bypass), любой может писать произвольные строки, (3) поведение экранирования зависит от СУБД/режима (обратная косая черта в MySQL при NO_BACKSLASH_ESCAPES и особенности ms sql/oracle). При смене кодировки/СУБД конкатенация превращается в инъекцию.",
+        "recommendation": "Заменить конкатенацию с forSql() на параметризованные запросы queryExecute с плейсхолдерами '?'.",
+        "fix": "Before:\n$connection->queryExecute('UPDATE '.static::styleSetsTable().' SET NAME=\\''.($connection->getSqlHelper()->forSql($name)).'\\', DATA=\\''.$connection->getSqlHelper()->forSql($dataJson).'\\', TIMESTAMP_X='.$connection->getSqlHelper()->getCurrentDateTimeFunction().' WHERE ID='.(int)$id);\n\nAfter:\n$connection->queryExecute('UPDATE '.static::styleSetsTable().' SET NAME = ?, DATA = ?, TIMESTAMP_X = '.$connection->getSqlHelper()->getCurrentDateTimeFunction().' WHERE ID = ?', [$name, $dataJson, (int)$id]);",
+        "reviewed": {
+          "oldSeverity": "medium",
+          "newSeverity": "medium",
+          "changed": false,
+          "category": "sql-injection",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "parameterize-query",
+          "confidence": "medium",
+          "rationale": "Kept as medium by default under the BUS Marketplace triage policy; raise only when exploit impact is proven beyond the journal text."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/controller/api/stylesets.php",
+            "line": "68-78"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00014",
+      "fingerprint": "1822805b8bfbd1f8d68ca222196d6ee7",
+      "type": "Path Traversal",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/Items/Base/Items/Component.php",
+        "line": "131-138,196-204"
+      },
+      "current_location": {
+        "file": "lib/Items/Base/Items/Component.php",
+        "line": "131-138,196-204"
+      },
+      "latest_vulnerability": {
+        "file": "lib/Items/Base/Items/Component.php",
+        "line": "131-138,196-204",
+        "type": "Path Traversal",
+        "severity": "medium",
+        "description": "Подозрение: getComponentName() (131-138) пропускает имя компонента по шаблону ^[a-z0-9_.]+:[a-z0-9_.]+$i, допускающему '..' в обеих частях ('a:../..'), после чего getStdParams() (179-206) собирает путь getLocalPath('components/'.$vendor.'/'.$comp.'/.description.php'), проверяет file_exists($_SERVER['DOCUMENT_ROOT'].$relPath) и выполняет include $_SERVER['DOCUMENT_ROOT'].$relPath (200) без канонизации realpath и проверки принадлежности каталогу bitrix/components. Через COMPONENT с частями '..' можно манипулировать путём относительно components и включить произвольный .php-файл под DOCUMENT_ROOT (LFI; при allow_url_include — RFI). Доступно только пользователям с правом правки блока (canEdit — автор блока или роль MODULE_ITEM_EDIT/MODULE_SETT_EDIT), т.е. требует аутентификации, но не обязательно администратора. Также IncludeComponent($componentName) (358-364) получает контролируемое имя, что ядро валидирует внутри.",
+        "recommendation": "Запретить '..' в имени компонента, канонизировать путь через realpath() и проверять, что он начинается с realpath($_SERVER['DOCUMENT_ROOT'].'/bitrix/components'), либо читать стандартные параметры только через CComponentUtil::GetComponentProps без собственного include.",
+        "fix": "Before:\nif ($name === '' || !preg_match('#^[a-z0-9_.]+:[a-z0-9_.]+$#i', $name)) {\n    return '';\n}\n...\n$relPath = getLocalPath('components/'.$vendor.'/'.$comp.'/.description.php');\nif ($relPath !== false && $relPath !== null && file_exists($_SERVER['DOCUMENT_ROOT'].$relPath)) {\n    $descr = include $_SERVER['DOCUMENT_ROOT'].$relPath;\n\nAfter:\nif ($name === '' || strpos($name, '..') !== false\n    || !preg_match('#^[a-z0-9_]+:[a-z0-9_]+$#i', $name)) {\n    return '';\n}\n...\n$relPath = getLocalPath('components/'.$vendor.'/'.$comp.'/.description.php');\n$abs = ($relPath !== false && $relPath !== null) ? realpath($_SERVER['DOCUMENT_ROOT'].$relPath) : false;\n$base = realpath($_SERVER['DOCUMENT_ROOT'].'/bitrix/components');\nif ($abs !== false && $base !== false && strpos($abs, $base.DIRECTORY_SEPARATOR) === 0 && is_file($abs)) {\n    $descr = include $abs;",
+        "reviewed": {
+          "oldSeverity": "medium",
+          "newSeverity": "medium",
+          "changed": false,
+          "category": "kept-as-reported",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "fix",
+          "confidence": "medium",
+          "rationale": "Severity left unchanged after review; no stronger Bitrix/BUS-specific downgrade condition was identified from the journal text alone."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/Items/Base/Items/Component.php",
+            "line": "131-138,196-204"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00015",
+      "fingerprint": "56deb5bb1e3a6427ae73b40aaaa9d4af",
+      "type": "Information Disclosure",
+      "severity": "low",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/Items/Base/Items/Component.php",
+        "line": "196-204"
+      },
+      "current_location": {
+        "file": "lib/Items/Base/Items/Component.php",
+        "line": "196-204"
+      },
+      "latest_vulnerability": {
+        "file": "lib/Items/Base/Items/Component.php",
+        "line": "196-204",
+        "type": "Information Disclosure",
+        "severity": "low",
+        "description": "Подозрение: getStdParams() формирует путь к файлу из пользовательского значения COMPONENT (vendor:comp), проверяет file_exists($_SERVER['DOCUMENT_ROOT'].$relPath) и включает файл (см. отдельную запись Path Traversal). Ошибки include (warning) и различия file_exists между путями могут раскрывать абсолютные пути и структуру каталогов. Требуется право правки блока. Основной риск — LFI (оформлен отдельной записью), здесь отмечен дополнительный вектор раскрытия путей.",
+        "recommendation": "Не включать файлы по пользовательскому пути; при необходимости читать .description.php только после строгой валидации компонента и канонизации пути realpath(), как в записи Path Traversal.",
+        "fix": "Before:\n$relPath = getLocalPath('components/'.$vendor.'/'.$comp.'/.description.php');\nif ($relPath !== false && $relPath !== null && file_exists($_SERVER['DOCUMENT_ROOT'].$relPath)) {\n    $descr = include $_SERVER['DOCUMENT_ROOT'].$relPath;\n\nAfter:\n$base = realpath($_SERVER['DOCUMENT_ROOT'].'/bitrix/components');\n$abs = ($relPath !== false && $relPath !== null) ? realpath($_SERVER['DOCUMENT_ROOT'].$relPath) : false;\nif ($abs !== false && $base !== false && strpos($abs, $base.DIRECTORY_SEPARATOR) === 0 && is_file($abs)) {\n    $descr = include $abs;",
+        "reviewed": {
+          "oldSeverity": "low",
+          "newSeverity": "low",
+          "changed": false,
+          "category": "path-disclosure-hygiene",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "remove-debug-output",
+          "confidence": "high",
+          "rationale": "Kept/downgraded to low because absolute path disclosure is useful reconnaissance but usually does not create direct compromise in BUS without another vulnerability."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/Items/Base/Items/Component.php",
+            "line": "196-204"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00016",
+      "fingerprint": "86df0c63b21bd9c44c6837d1c1a3f341",
+      "type": "Insecure File Upload",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/ItemBase.php",
+        "line": "315-369,376-460"
+      },
+      "current_location": {
+        "file": "lib/ItemBase.php",
+        "line": "315-369,376-460"
+      },
+      "latest_vulnerability": {
+        "file": "lib/ItemBase.php",
+        "line": "315-369,376-460",
+        "type": "Insecure File Upload",
+        "severity": "medium",
+        "description": "Подозрение: fileInputFileArray() (315-369) принимает из $_POST['file'][...] произвольный массив с tmp_name/path, при маркере BXTEMP резолвит путь относительно /upload/tmp (без realpath/проверки границ), затем передаёт путь в CFile::MakeFileArray($tmp) (349). savePreviewPicture() (376-460) дополнительно вызывает CFile::CheckFile с whitelist расширений (415), но обработчики остальных типов (Video::saveFiles — аналогичная логика в lib/Items/Media/Items/Video.php:233-265, а также Banner::saveFiles/Advantages::saveFiles) не вызывают CheckFile перед MakeFileArray — расширение/тип определяется самим MakeFileArray по переданному tmp_name, а tmp_name контролируется пользователем в POST. Атакующий с правом правки блока (itemSave) может указать file[CODE][tmp_name] на произвольный существующий файл под DOCUMENT_ROOT и получить его в свойства элемента ИБ, либо загрузить файл с произвольным расширением (whitelist только в UI FileInput и в CheckFile только для превью). Ограничено правом редактирования блока; defense-in-depth.",
+        "recommendation": "Не принимать tmp_name/path из POST напрямую: канонизировать через realpath и ограничить каталогом /upload/, для всех файловых полей вызывать CFile::CheckFile с whitelist расширений (для видео mp4/webm/ogg) и CFile::GetImageSize для изображений.",
+        "fix": "Before:\n$tmp = (string)($candidate['tmp_name'] ?? $candidate['path'] ?? '');\n...\n$file = \\CFile::MakeFileArray($tmp);\nif (!$file) continue;\n$file['name'] = (string)($candidate['name'] ?? $file['name']);\n\nAfter:\n$tmp = (string)($candidate['tmp_name'] ?? $candidate['path'] ?? '');\n$tmpReal = realpath($_SERVER['DOCUMENT_ROOT'].'/'.ltrim(str_replace('\\\\', '/', $tmp), '/'));\n$uploadBase = realpath($_SERVER['DOCUMENT_ROOT'].'/upload');\nif ($tmpReal === false || $uploadBase === false || strpos($tmpReal, $uploadBase.DIRECTORY_SEPARATOR) !== 0 || !is_file($tmpReal)) continue;\n$err = \\CFile::CheckFile(['name' => (string)($candidate['name'] ?? ''), 'type' => '', 'tmp_name' => $tmpReal, 'size' => (int)($candidate['size'] ?? 0)], 20 * 1024 * 1024, '', 'jpg,jpeg,png,webp,gif,svg,mp4,webm,ogg');\nif ($err !== '') continue;\n$file = \\CFile::MakeFileArray($tmpReal);\nif (!$file) continue;\n$file['name'] = (string)($candidate['name'] ?? $file['name']);",
+        "reviewed": {
+          "oldSeverity": "medium",
+          "newSeverity": "medium",
+          "changed": false,
+          "category": "kept-as-reported",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "fix",
+          "confidence": "medium",
+          "rationale": "Severity left unchanged after review; no stronger Bitrix/BUS-specific downgrade condition was identified from the journal text alone."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/ItemBase.php",
+            "line": "315-369,376-460"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00017",
+      "fingerprint": "cd2100672ddaca24ae6b7995aa6bd8c0",
+      "type": "Cross-Site Scripting",
+      "severity": "low",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/ItemBase.php",
+        "line": "540-585,1187-1196,2062-2118"
+      },
+      "current_location": {
+        "file": "lib/ItemBase.php",
+        "line": "540-585,1187-1196,2062-2118"
+      },
+      "latest_vulnerability": {
+        "file": "lib/ItemBase.php",
+        "line": "540-585,1187-1196,2062-2118",
+        "type": "Cross-Site Scripting",
+        "severity": "low",
+        "description": "Подозрение: значения параметров стилей (WRAP_CLASS, BLOCK_CLASS, BG, WRAP_BG, COLOR, GRID_CUSTOM, FONT_* и др.) из PARAMS блока формируются в getViewHtml()/getCommonWrapHtml()/sbFieldWrap* без полного экранирования: часть значений вставляется в class/style через htmlspecialcharsbx (577,581-582), но динамические токены sbTokenClass/sbSpacingTokens/sbFontTokens (542-550) и значения из панелей (сегменты, data-val, title, state) подставляются без allowlist-валидации — например, обёртка '<input ... data-field=... value=...>' строится из sbStateValue($code) без фильтрации (768,1196,2118). Пользователь с правом правки блока (itemSave/itemPatch) может сохранить произвольное значение в PARAMS и внедрить разметку в class/style-атрибуты хранимой вёрстки блока, отображаемой всем посетителям (stored XSS, editor-контролируемый контент).",
+        "recommendation": "Экранировать htmlspecialcharsbx() все значения, вставляемые в HTML-атрибуты (class/style/value), и валидировать токены стилей по allowlist (только известные awz-edt-* классы и значения из перечислений) до сохранения и вывода.",
+        "fix": "Before:\nforeach ($tokens as $token) {\n    $c = $this->sbTokenClass($token, $edt);\n    if ($c !== '') $cls .= ' '.$c;\n}\n\nAfter:\nforeach ($tokens as $token) {\n    $c = $this->sbTokenClass($token, $edt);\n    if ($c !== '') $cls .= ' '.htmlspecialcharsbx($c);\n}\n// и валидация при сохранении:\n// $c = preg_replace('#[^a-zA-Z0-9_\\- ]#', '', $c);",
+        "reviewed": {
+          "oldSeverity": "low",
+          "newSeverity": "low",
+          "changed": false,
+          "category": "stored-xss-trusted-editor-content",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "harden-output-escaping",
+          "confidence": "high",
+          "rationale": "Downgraded because the journal describes a stored XSS source controlled by a Bitrix admin/content editor or another trusted content-management role. In BUS such users can normally publish HTML/JS through legitimate site-management mechanisms, so this is template hardening rather than a high module vulnerability unless a low-privileged/external source is proven."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/ItemBase.php",
+            "line": "540-585,1187-1196,2062-2118"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00018",
+      "fingerprint": "c0db2348650cac4136b4fed2a365a87f",
+      "type": "Cross-Site Scripting",
+      "severity": "low",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/Items/Base/Items/TextBlock.php",
+        "line": "199-200,282-313"
+      },
+      "current_location": {
+        "file": "lib/Items/Base/Items/TextBlock.php",
+        "line": "199-200,282-313"
+      },
+      "latest_vulnerability": {
+        "file": "lib/Items/Base/Items/TextBlock.php",
+        "line": "199-200,282-313",
+        "type": "Cross-Site Scripting",
+        "severity": "low",
+        "description": "Подозрение: в getViewHtml() TextBlock значения TITLE_CLASS и CONTENT_CLASS подставляются в атрибут class без htmlspecialcharsbx (305: '<'.$tag.' class=\"awz-editor-text-title'.($titleFieldCls !== '' ? ' '.$titleFieldCls : '').($titleCustomCls !== '' ? ' '.$titleCustomCls : '').'\"'), аналогично $contentCls (311). Значения сохраняются в PARAMS из формы блока (itemSave) любым пользователем с правом правки блока (ItemEdit) и выводятся всем посетителям, включая администраторов. Editor-контролируемый stored XSS.",
+        "recommendation": "Экранировать htmlspecialcharsbx() значения class/style-атрибутов и валидировать значения по allowlist классов.",
+        "fix": "Before:\n.$titleCustomCls\n// '<'.$tag.' class=\"awz-editor-text-title'.($titleFieldCls !== '' ? ' '.$titleFieldCls : '').($titleCustomCls !== '' ? ' '.$titleCustomCls : '').'\"'\n\nAfter:\n$titleCustomCls = htmlspecialcharsbx(trim((string)$this->getParam('TITLE_CLASS', '')));\n$titleFieldCls = htmlspecialcharsbx($titleFieldCls);\n// '<'.$tag.' class=\"awz-editor-text-title'.($titleFieldCls !== '' ? ' '.$titleFieldCls : '').($titleCustomCls !== '' ? ' '.$titleCustomCls : '').'\"'",
+        "reviewed": {
+          "oldSeverity": "low",
+          "newSeverity": "low",
+          "changed": false,
+          "category": "stored-xss-trusted-editor-content",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "harden-output-escaping",
+          "confidence": "high",
+          "rationale": "Downgraded because the journal describes a stored XSS source controlled by a Bitrix admin/content editor or another trusted content-management role. In BUS such users can normally publish HTML/JS through legitimate site-management mechanisms, so this is template hardening rather than a high module vulnerability unless a low-privileged/external source is proven."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/Items/Base/Items/TextBlock.php",
+            "line": "199-200,282-313"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00019",
+      "fingerprint": "60a5e1805b7d2b74c96dc5d470002ad1",
+      "type": "Cross-Site Scripting",
+      "severity": "low",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/Items/Banners/Items/Banner.php",
+        "line": "331-332,404-451,494-498"
+      },
+      "current_location": {
+        "file": "lib/Items/Banners/Items/Banner.php",
+        "line": "331-332,404-451,494-498"
+      },
+      "latest_vulnerability": {
+        "file": "lib/Items/Banners/Items/Banner.php",
+        "line": "331-332,404-451,494-498",
+        "type": "Cross-Site Scripting",
+        "severity": "low",
+        "description": "Подозрение: в Banner::getViewHtml() поле ICON (TEXTAREA в форме блока, 257) выводится как HTML (задумано для svg/иконок), контент HTML (DETAIL_TEXT) выводится как HTML (359: $contentHtml = $isHtml ? $content : ...), CSS-значения $blockBg/$btnBg/$btnColor собираются в style-атрибуты (444-451, 494-495). При html-контенте поле выводится без фильтрации. Пользователь с правом ItemEdit может внедрить произвольные скрипты в публичную страницу (stored XSS, editor-контролируемый контент). По дизайну HTML-редактора допустимо, но требует санитизации.",
+        "recommendation": "Ограничить HTML-поля (ICON, CONTENT) безопасной санитизацией (запрет script/on*-атрибутов, например штатным санитайзером Bitrix или allowlist-фильтром), экранировать все CSS-значения, попадающие в style.",
+        "fix": "Before:\n$btnStyle = ($btnColor !== '' ? 'color:'.$btnColor.';' : '')\n    .($btnBg !== '' ? 'background:'.$btnBg.';' : '')\n    .$btnBorderStyle;\n...\n.($btnStyle !== '' ? ' style=\"'.htmlspecialcharsbx($btnStyle).'\"' : '')\n\nAfter:\n$btnStyle = ($btnColor !== '' ? 'color:'.htmlspecialcharsbx($btnColor).';' : '')\n    .($btnBg !== '' ? 'background:'.htmlspecialcharsbx($btnBg).';' : '')\n    .$btnBorderStyle;\n...\n.($btnStyle !== '' ? ' style=\"'.htmlspecialcharsbx($btnStyle).'\"' : '')\n// для ICON: $icon = preg_replace('#<script[^>]*>.*?</script>#is', '', $icon); + запрет on*-атрибутов",
+        "reviewed": {
+          "oldSeverity": "low",
+          "newSeverity": "low",
+          "changed": false,
+          "category": "stored-xss-trusted-editor-content",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "harden-output-escaping",
+          "confidence": "high",
+          "rationale": "Downgraded because the journal describes a stored XSS source controlled by a Bitrix admin/content editor or another trusted content-management role. In BUS such users can normally publish HTML/JS through legitimate site-management mechanisms, so this is template hardening rather than a high module vulnerability unless a low-privileged/external source is proven."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/Items/Banners/Items/Banner.php",
+            "line": "331-332,404-451,494-498"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00020",
+      "fingerprint": "997f0e150bbd9bec4ecb54f36b682456",
+      "type": "Authentication Bypass",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "admin/awz_editor_block_edit.php",
+        "line": "7-14,53-61"
+      },
+      "current_location": {
+        "file": "admin/awz_editor_block_edit.php",
+        "line": "7-14,53-61"
+      },
+      "latest_vulnerability": {
+        "file": "admin/awz_editor_block_edit.php",
+        "line": "7-14,53-61",
+        "type": "Authentication Bypass",
+        "severity": "medium",
+        "description": "Подозрение: админ-страница /bitrix/admin/awz_editor_block_edit.php объявлена с NOT_CHECK_PERMISSIONS/DisableEventsCheck (9-10) и проверяет только $USER->IsAuthorized() (53) — без $APPLICATION->GetGroupRight('awz.editor') / AccessController::isViewSettings(). Любой авторизованный пользователь может открыть страницу; доступ к конкретным блокам ограничен только canEdit() (59) внутри самого объекта, поэтому чужие блоки недоступны, но форма (включая sessid-токены и разметку прав ролей buildRightsHtml) отдаётся любому авторизованному без права модуля. Hardening-замечание: нарушение штатного контроля прав админ-страниц.",
+        "recommendation": "Добавить проверку модульных прав: $APPLICATION->GetGroupRight('awz.editor') либо AccessController::isViewSettings()/isEditSettings() помимо IsAuthorized, и убрать NOT_CHECK_PERMISSIONS/DisableEventsCheck, где они не нужны.",
+        "fix": "Before:\nif (!$USER->IsAuthorized()) {\n    $error = 'Требуется авторизация';\n} else {\n\nAfter:\nif (!$USER->IsAuthorized() || !\\Awz\\Editor\\Access\\AccessController::isViewSettings()) {\n    $error = 'Требуется авторизация';\n} else {",
+        "reviewed": {
+          "oldSeverity": "medium",
+          "newSeverity": "medium",
+          "changed": false,
+          "category": "authenticated-or-limited-authorization-bypass",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "verify-on-latest-version",
+          "confidence": "medium",
+          "rationale": "Set to medium because the finding describes authorization bypass or privilege misuse, but not a direct high-impact IDOR, financial bug, or confirmed account takeover in the journal text."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "admin/awz_editor_block_edit.php",
+            "line": "7-14,53-61"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00021",
+      "fingerprint": "2ca02481cf269c161276faf370f9b884",
+      "type": "Authentication Bypass",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/McpTools.php",
+        "line": "26-76,187-215"
+      },
+      "current_location": {
+        "file": "lib/McpTools.php",
+        "line": "26-76,187-215"
+      },
+      "latest_vulnerability": {
+        "file": "lib/McpTools.php",
+        "line": "26-76,187-215",
+        "type": "Authentication Bypass",
+        "severity": "medium",
+        "description": "Подозрение: McpTools::callAction($action, $args) (26-76) вызывает любой экшен контроллера Api\\Editor через рефлексию (62: $ref->invokeArgs), минуя Engine-контроллер: не выполняются Authentication/Csrf prefilters, processBeforeAction, не проверяется текущий пользователь. Вызывается из обработчика onMcpToolCall (187-215) модуля awz.bxorm при MCP-сессиях. Если MCP-канал доступен без аутентификации или awz.bxorm раскрывает инструменты без проверки прав, вызов editor_api выполняет state-changing экшены (itemSave, versionRestore, styleSetSave и т.д.) без CSRF/проверки прав модуля. Часть экшенов имеет внутренние проверки (canEdit/isEditSettings), но styleSet* их не имеет (см. отдельную запись). Требует установленного awz.bxorm и активного MCP-канала.",
+        "recommendation": "Перед вызовом любого экшена проверять аутентификацию (CurrentUser->getId() > 0) и права на действие (isEditSettings/разрешение для action); разрешить только белый список read-only экшенов; в идеале — выполнять через штатный Engine\\Controller, чтобы применились префильтры.",
+        "fix": "Before:\nif (!Loader::includeModule('awz.editor')) { ... }\n$action = preg_replace('/[^0-9a-zA-Z]/', '', (string)$action);\n...\n$data = $ref->invokeArgs($controller, $callArgs);\n\nAfter:\nif (!Loader::includeModule('awz.editor')) { ... }\nif ((int)(\\Bitrix\\Main\\Engine\\CurrentUser::get()?->getId() ?? 0) <= 0) {\n    $result['content'] = [['type' => 'text', 'text' => 'Authentication required']];\n    $result['isError'] = true;\n    return $result;\n}\n$action = preg_replace('/[^0-9a-zA-Z]/', '', (string)$action);\n$readOnly = ['docsGet','itemTypes','sectionList','itemLoad','itemRender','versionsGet','versionPreview','rightsGet','pageRightsGet','quickVariantList','styleSetList','blockVersionHtml'];\nif (!in_array($action, $readOnly, true) && !\\Awz\\Editor\\Access\\AccessController::isEditSettings()) {\n    $result['content'] = [['type' => 'text', 'text' => 'Access denied']];\n    $result['isError'] = true;\n    return $result;\n}\n...\n$data = $ref->invokeArgs($controller, $callArgs);",
+        "reviewed": {
+          "oldSeverity": "medium",
+          "newSeverity": "medium",
+          "changed": false,
+          "category": "authenticated-or-limited-authorization-bypass",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "verify-on-latest-version",
+          "confidence": "medium",
+          "rationale": "Set to medium because the finding describes authorization bypass or privilege misuse, but not a direct high-impact IDOR, financial bug, or confirmed account takeover in the journal text."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/McpTools.php",
+            "line": "26-76,187-215"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00022",
+      "fingerprint": "52e6c7c8453c6426966b17db4c3c9bf7",
+      "type": "Authentication Bypass",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/controller/api/editpage.php",
+        "line": "12-19,28-78,87-138,164-224"
+      },
+      "current_location": {
+        "file": "lib/controller/api/editpage.php",
+        "line": "12-19,28-78,87-138,164-224"
+      },
+      "latest_vulnerability": {
+        "file": "lib/controller/api/editpage.php",
+        "line": "12-19,28-78,87-138,164-224",
+        "type": "Authentication Bypass",
+        "severity": "medium",
+        "description": "Подозрение: экшены editPage/propPanel/propQuick объявлены с 'prefilters' => [] (15-17) — пустой массив перекрывает дефолтные Authentication/Csrf контроллера, HTML-страница редактирования блока доступна без аутентификации и без CSRF. Внутри editPageAction (164-224), propPanelAction (87-138) и propQuickAction (28-78) есть только $item->canEdit(): для гостя AccessController::can(0, ITEM_EDIT) обычно false, поэтому данные блока не отдаются. Однако отсутствие Authentication — нарушение дефолтной защиты: при ошибочной выдаче права правки гостю (роль «Гость» с edit в ACCESS, что блокируется только логикой нормализации UI, не самим правилом) экшен вернёт форму с sessid-токенами и данными блока анониму. Состояние-изменяющие экшены других трейтов имеют явный Csrf, а editPage/propPanel/propQuick — нет.",
+        "recommendation": "Не отключать Authentication для editPage/propPanel/propQuick: использовать 'prefilters' => [new Authentication()] (+ HttpMethod(GET)), сохраняя проверку canEdit().",
+        "fix": "Before:\n'editPage' => ['prefilters' => []],\n'propPanel' => ['prefilters' => []],\n'propQuick' => ['prefilters' => []],\n\nAfter:\n'editPage' => ['prefilters' => [\n    new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication(),\n    new \\Bitrix\\Main\\Engine\\ActionFilter\\HttpMethod([\\Bitrix\\Main\\Engine\\ActionFilter\\HttpMethod::METHOD_GET]),\n]],\n'propPanel' => ['prefilters' => [new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication()]],\n'propQuick' => ['prefilters' => [new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication()]],",
+        "reviewed": {
+          "oldSeverity": "medium",
+          "newSeverity": "medium",
+          "changed": false,
+          "category": "authenticated-or-limited-authorization-bypass",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "verify-on-latest-version",
+          "confidence": "medium",
+          "rationale": "Set to medium because the finding describes authorization bypass or privilege misuse, but not a direct high-impact IDOR, financial bug, or confirmed account takeover in the journal text."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/controller/api/editpage.php",
+            "line": "12-19,28-78,87-138,164-224"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00023",
+      "fingerprint": "c4157a4cdd806160cb7057e91aca3fa4",
+      "type": "IDOR",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/controller/api/versions.php",
+        "line": "12-21,83-111"
+      },
+      "current_location": {
+        "file": "lib/controller/api/versions.php",
+        "line": "12-21,83-111"
+      },
+      "latest_vulnerability": {
+        "file": "lib/controller/api/versions.php",
+        "line": "12-21,83-111",
+        "type": "IDOR",
+        "severity": "medium",
+        "description": "Подтверждена. blockVersionHtmlAction объявлен с 'prefilters' => [] (17) и не проверяет права вообще: в отличие от versionsGetAction (27-77, проверяет canView/PageRights) и versionPreviewAction (118-130, право отката проверяется в Versions::previewData), blockVersionHtmlAction (83-111) по произвольным versionId+blockId загружает снимок версии (Versions::load с CHECK_PERMISSIONS=N) и возвращает отрендеренный HTML блока из снимка любому неаутентифицированному запросу /bitrix/services/main/ajax.php?action=awz:editor.api.editor.blockVersionHtml. Перебирая versionId/blockId, неавторизованный пользователь читает контент/разметку блоков (включая блоки, к которым нет права просмотра, и снимки удалённых блоков) — обход canView без аутентификации.",
+        "recommendation": "Добавить Authentication-фильтр и проверку права на просмотр блока (Versions::load -> ItemBase::load($blockId)->canView() либо AccessController::can($userId, ACTION_ITEM_VIEW, $blockId)); согласовать с versionPreview.",
+        "fix": "Before:\n'blockVersionHtml' => ['prefilters' => []],\n...\npublic function blockVersionHtmlAction(int $versionId = 0, int $blockId = 0): array\n{\n    if ($versionId <= 0 || $blockId <= 0) { ... }\n    $ver = \\Awz\\Editor\\Versions::load($versionId);\n    ...\n\nAfter:\n'blockVersionHtml' => ['prefilters' => [new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication()]],\n...\npublic function blockVersionHtmlAction(int $versionId = 0, int $blockId = 0): array\n{\n    if ($versionId <= 0 || $blockId <= 0) { ... }\n    $item = \\Awz\\Editor\\ItemBase::load($blockId);\n    if (!$item || !$item->canView()) {\n        $this->errorCollection[] = new \\Bitrix\\Main\\Error('Access denied');\n        return [];\n    }\n    $ver = \\Awz\\Editor\\Versions::load($versionId);\n    ...",
+        "reviewed": {
+          "oldSeverity": "medium",
+          "newSeverity": "medium",
+          "changed": false,
+          "category": "kept-as-reported",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "fix",
+          "confidence": "medium",
+          "rationale": "Severity left unchanged after review; no stronger Bitrix/BUS-specific downgrade condition was identified from the journal text alone."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/controller/api/versions.php",
+            "line": "12-21,83-111"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00024",
+      "fingerprint": "1512d6a221b5b5377a42158a18a7f2d3",
+      "type": "Information Disclosure",
+      "severity": "low",
+      "status": "open",
+      "first_seen_run_id": "awz.editor-1797827471",
+      "last_seen_run_id": "awz.editor-1797827471",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/Logger.php",
+        "line": "8,121-164"
+      },
+      "current_location": {
+        "file": "lib/Logger.php",
+        "line": "8,121-164"
+      },
+      "latest_vulnerability": {
+        "file": "lib/Logger.php",
+        "line": "8,121-164",
+        "type": "Information Disclosure",
+        "severity": "low",
+        "description": "Подозрение: Logger пишет по умолчанию в файл local/php_interface/awz.editor.log относительно DOCUMENT_ROOT (8,121-133), а экшены itemSave/saveFiles (lib/controller/api/items.php:215-223,264-293; lib/Items/Media/Items/Video.php:253-260,335-339) вызывают Logger::debug на каждый запрос сохранения, записывая в лог ключи $_POST, дескрипторы загружчика file (name/tmp_name/path/size) и частичные значения параметров. Файл лежит в web-доступной области: на Apache защищён .htaccess Bitrix, но на nginx без deny-правила .log отдаётся как текст — имена файлов/параметров и служебные пути утечут неавторизованно. Данных авторизации/паролей в логах нет (курсоры/счётчики и параметры сохранения).",
+        "recommendation": "Не логировать debug-контекст POST на каждом сохранении в проде (включать по опции), писать лог вне DOCUMENT_ROOT (absolute path) или добавить серверное ограничение доступа к *.log; исключить из логов дескрипторы файлов и сырые ключи запроса.",
+        "fix": "Before:\nconst DEFAULT_LOG_FILE = 'local/php_interface/awz.editor.log';\n...\nLogger::debug('itemSave: старт', ['post_keys' => array_keys($_POST), 'post_file_keys' => ...]);\n\nAfter:\nconst DEFAULT_LOG_FILE = 'upload/../local/logs/awz.editor.log'; // или абсолютный путь вне DOCUMENT_ROOT\n// debug-логи itemSave/saveFiles включать только по опции ENABLE_DEBUG_LOG=Y:\nif (\\Bitrix\\Main\\Config\\Option::get('awz.editor', 'ENABLE_DEBUG_LOG', 'N') === 'Y') {\n    Logger::debug('itemSave: старт', ['item_id' => $id]);\n}",
+        "reviewed": {
+          "oldSeverity": "low",
+          "newSeverity": "low",
+          "changed": false,
+          "category": "kept-as-reported",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "fix",
+          "confidence": "medium",
+          "rationale": "Severity left unchanged after review; no stronger Bitrix/BUS-specific downgrade condition was identified from the journal text alone."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.editor-1797827471",
+          "event": "detected",
+          "at": "2026-12-21T04:32:37+00:00",
+          "location": {
+            "file": "lib/Logger.php",
+            "line": "8,121-164"
+          },
+          "status": "open"
         }
       ]
     }
