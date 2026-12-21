@@ -210,13 +210,13 @@ class awz_editor extends CModule
             true, true
         );
         CopyDirFiles(
-            $_SERVER['DOCUMENT_ROOT']."/bitrix/modules/".$this->MODULE_ID."/install/js/awz.editor/",
-            $_SERVER['DOCUMENT_ROOT']."/bitrix/js/awz.editor/",
+            $_SERVER['DOCUMENT_ROOT']."/bitrix/modules/".$this->MODULE_ID."/install/js/",
+            $_SERVER['DOCUMENT_ROOT']."/bitrix/js/awz.editor",
             true, true
         );
         CopyDirFiles(
             $_SERVER['DOCUMENT_ROOT']."/bitrix/modules/".$this->MODULE_ID."/install/css/",
-            $_SERVER['DOCUMENT_ROOT']."/bitrix/css/awz.editor/",
+            $_SERVER['DOCUMENT_ROOT']."/bitrix/css/awz.editor",
             true, true
         );
         // обертка админ-страницы правки блока (слайдер)

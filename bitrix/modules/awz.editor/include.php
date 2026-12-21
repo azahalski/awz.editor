@@ -28,29 +28,3 @@ use Bitrix\Main\Loader;
     'version' => '1.0.37',
 ));
 
-// Р»РµРЅРёРІР°СЏ СЂРµРіРёСЃС‚СЂР°С†РёСЏ Р°РіРµРЅС‚Р° СЂР°СЃС‡С‘С‚Р° Р±С‹СЃС‚СЂС‹С… РІР°СЂРёР°РЅС‚РѕРІ (РµСЃР»Рё РјРѕРґСѓР»СЊ РѕР±РЅРѕРІР»С‘РЅ Р±РµР· РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРєРё)
-try {
-    $awzEditorQuickAgent = '\\Awz\\Editor\\QuickVariantAgent::run();';
-    if (\Bitrix\Main\Config\Option::get('awz.editor', 'QUICK_AGENT_INSTALLED', 'N') !== 'Y' && class_exists('\\CAgent')) {
-        $awzEditorAgentRes = \CAgent::GetList([], ['MODULE_ID' => 'awz.editor', 'NAME' => $awzEditorQuickAgent]);
-        if (!$awzEditorAgentRes || !$awzEditorAgentRes->Fetch()) {
-            \CAgent::AddAgent($awzEditorQuickAgent, 'awz.editor', 'N', 3600, '', 'Y', '', 100);
-        }
-        \Bitrix\Main\Config\Option::set('awz.editor', 'QUICK_AGENT_INSTALLED', 'Y');
-    }
-} catch (\Throwable $e) {
-}
-
-// Р»РµРЅРёРІР°СЏ СЂРµРіРёСЃС‚СЂР°С†РёСЏ Р°РіРµРЅС‚Р° РѕС‡РёСЃС‚РєРё РІРµСЂСЃРёР№ (РµСЃР»Рё РјРѕРґСѓР»СЊ РѕР±РЅРѕРІР»С‘РЅ Р±РµР· РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРєРё)
-try {
-    $awzEditorVerAgent = '\\Awz\\Editor\\Versions::agent();';
-    if (\Bitrix\Main\Config\Option::get('awz.editor', 'VERSIONS_AGENT_INSTALLED', 'N') !== 'Y' && class_exists('\\CAgent')) {
-        $awzEditorVerAgentRes = \CAgent::GetList([], ['MODULE_ID' => 'awz.editor', 'NAME' => $awzEditorVerAgent]);
-        if (!$awzEditorVerAgentRes || !$awzEditorVerAgentRes->Fetch()) {
-            \CAgent::AddAgent($awzEditorVerAgent, 'awz.editor', 'N', 1800, '', 'Y', '', 100);
-        }
-        \Bitrix\Main\Config\Option::set('awz.editor', 'VERSIONS_AGENT_INSTALLED', 'Y');
-    }
-} catch (\Throwable $e) {
-}
-
