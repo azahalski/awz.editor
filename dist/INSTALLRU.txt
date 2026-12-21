@@ -37,7 +37,7 @@
 
 [b]Вывод в ваших шаблонах[/b]
 
-Вывод блоков в своих шаблонах - согласно документации: [URL=https://zahalski.dev/modules/awz.editor/templates/]zahalski.dev/modules/awz.editor/templates[/URL]
+Вывод блоков в своих шаблонах - согласно документации: [URL=https://zahalski.dev/modules/awz.editor/docs/]zahalski.dev/modules/awz.editor/docs[/URL]
 
 [CODE]use Awz\Editor\Render;
 
@@ -49,4 +49,4 @@ echo Render::section($sectionId); // все блоки раздела систе
 
 [b]Свой блок[/b]
 
-Редактор расширяется событием [b]onBlockTypesCollect[/b]: свой тип блока в палитре конструктора и свои поля настроек. Полный пример (обработчик события, класс блока, поля, права): [URL=https://zahalski.dev/modules/awz.editor/templates/]в документации[/URL]
+Редактор расширяется событием [b]onBlockTypesCollect[/b]: свой тип блока в палитре конструктора и свои поля настроек. Полный пример (обработчик события, класс блока, поля, права): [URL=https://zahalski.dev/modules/awz.editor/docs/]в документации[/URL]
