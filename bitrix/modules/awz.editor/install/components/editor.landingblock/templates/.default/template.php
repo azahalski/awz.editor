@@ -7,6 +7,9 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 $elId = (int)$arResult['ELEMENT_ID'];
 $type = htmlspecialcharsbx($arResult['TYPE']);
 $editable = $arResult['CAN_EDIT'] ? 'Y' : 'N';
+// скрытый блок: посетителям не выводится вообще, редактору - обёртка с подписью «Блок скрыт»
+$hidden = !empty($arResult['HIDDEN']);
+if ($hidden && !$arResult['CAN_EDIT']) return;
 $blockCls = trim((string)($arParams['PARAMS']['BLOCK_CLASS'] ?? ''));
 $blockBg = trim((string)($arParams['PARAMS']['BG'] ?? ''));
 $blockStyle = $blockBg !== '' ? ' style="background:'.htmlspecialcharsbx($blockBg).'"' : '';
@@ -19,7 +22,7 @@ if ($arResult['ITEM'] && !$arResult['ITEM']->handlesWrapClass()) {
 	$wrapStyle = $wrapBg !== '' ? ' style="background:'.htmlspecialcharsbx($wrapBg).'"' : '';
 }
 ?>
-<div class="awz-editor-block<?= $blockCls !== '' ? ' '.htmlspecialcharsbx($blockCls) : '' ?>" data-block-id="<?= $elId ?>" data-awz-id="<?= $elId ?>" data-block-type="<?= $type ?>" data-awz-type="<?= $type ?>" data-prop="default" data-editable="<?= $editable ?>"<?= $blockStyle ?>><?php if ($wrapCls !== '' || $wrapStyle !== ''): ?><div class="awz-editor-text<?= $wrapCls !== '' ? ' '.htmlspecialcharsbx($wrapCls) : '' ?>" data-awz-id="<?= $elId ?>" data-awz-type="<?= $type ?>" data-prop="default"<?= $wrapStyle ?>><?php endif ?>
+<div class="awz-editor-block<?= $blockCls !== '' ? ' '.htmlspecialcharsbx($blockCls) : '' ?><?= $hidden ? ' awz-editor-block-hidden' : '' ?>" data-block-id="<?= $elId ?>" data-awz-id="<?= $elId ?>" data-block-type="<?= $type ?>" data-awz-type="<?= $type ?>" data-prop="default" data-editable="<?= $editable ?>"<?= $blockStyle ?>><?php if ($wrapCls !== '' || $wrapStyle !== ''): ?><div class="awz-editor-text<?= $wrapCls !== '' ? ' '.htmlspecialcharsbx($wrapCls) : '' ?>" data-awz-id="<?= $elId ?>" data-awz-type="<?= $type ?>" data-prop="default"<?= $wrapStyle ?>><?php endif ?>
 	<?= $arResult['CONTENT'] ?>
 <?php if ($wrapCls !== '' || $wrapStyle !== ''): ?></div><?php endif ?>
 </div>

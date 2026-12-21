@@ -31,10 +31,17 @@ class AwzEditorLandingblockComponent extends CBitrixComponent
             $this->arResult['CONTENT'] = $item->getViewHtml();
             // в предпросмотре версии блока не редактируются (только просмотр), права не проверяются
             $this->arResult['CAN_EDIT'] = !$previewOnly && !isset($_REQUEST['noedit']) && $item->canEdit();
+            // скрытый блок (переключатель в форме рядом с названием):
+            // для редактора - заглушка «Блок скрыт», для посетителей - блок не выводится
+            $this->arResult['HIDDEN'] = (string)($this->arParams['PARAMS']['HIDDEN'] ?? '') === 'Y';
+            if ($this->arResult['HIDDEN'] && $this->arResult['CAN_EDIT']) {
+                $this->arResult['CONTENT'] = '<div class="awz-editor-hidden-note" style="padding:24px;text-align:center;border:2px dashed #ccd3dc;border-radius:8px;color:#697480;background:#f7f9fc;font-size:14px">Блок скрыт</div>';
+            }
         } else {
             $this->arResult['ITEM'] = null;
             $this->arResult['CONTENT'] = '';
             $this->arResult['CAN_EDIT'] = false;
+            $this->arResult['HIDDEN'] = false;
         }
 
         // расширение редактора (кнопки/палитра блоков) — только редакторам,

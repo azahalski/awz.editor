@@ -66,6 +66,8 @@ class AwzEditorPageComponent extends CBitrixComponent
         $this->arResult['PROPERTY_ID'] = $this->getParamsPropertyId();
         $this->arResult['IDS'] = [];
         $this->arResult['BLOCKS'] = [];
+        $this->arResult['LAYOUT'] = '';
+        $this->arResult['LAYOUT_HTML'] = '';
         $this->arResult['ROLLBACK'] = null;
         $this->arResult['CAN_VIEW'] = true;
         $this->arResult['CAN_ADD'] = false;
@@ -87,11 +89,18 @@ class AwzEditorPageComponent extends CBitrixComponent
                     $item = Item::load($id);
                     if ($item && $item->canView()) {
                         $this->arResult['BLOCKS'][] = $item;
-                        if ($item->canEdit()) {
-                            $anyBlockEditable = true;
-                        }
+                    if ($item->canEdit()) {
+                        $anyBlockEditable = true;
                     }
                 }
+                // HTML-сетка страницы: макросы {BLOCK_N} / {BLOCKS} заменяются блоками
+                if (trim((string)$this->arResult['LAYOUT']) !== '') {
+                    $this->arResult['LAYOUT_HTML'] = $this->applyLayout(
+                        (string)$this->arResult['LAYOUT'],
+                        $this->arResult['BLOCKS']
+                    );
+                }
+            }
             }
             $this->arResult['CAN_ADD'] = \Awz\Editor\PageRights::can($pageId, \Awz\Editor\PageRights::RIGHT_ADD);
             $this->arResult['CAN_DELETE'] = \Awz\Editor\PageRights::can($pageId, \Awz\Editor\PageRights::RIGHT_DELETE);
@@ -316,17 +325,58 @@ class AwzEditorPageComponent extends CBitrixComponent
             return [];
         }
         $raw = (string)($row['PROPERTY_' . $code . '_VALUE'] ?? '');
+        if ($raw !== '' && strpos($raw, '&') !== false) {
+            // GetNext возвращает html-экранированный JSON (&quot;) - разворачиваем
+            $raw = html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
         if ($raw === '') return [];
         try {
             $ids = Json::decode($raw);
         } catch (\Throwable $e) {
             $ids = null;
         }
+        if (is_array($ids) && isset($ids['order'])) {
+            // новый формат: {"order":[...],"layout":"..."} - HTML-сетка страницы
+            $this->arResult['LAYOUT'] = (string)($ids['layout'] ?? '');
+            $ids = $ids['order'];
+        }
         if (!is_array($ids)) {
             // легаси-формат: id через запятую
             $ids = explode(',', $raw);
         }
         return array_values(array_filter(array_map('intval', $ids)));
+    }
+
+    /**
+     * Раскладка блоков по HTML-сетке страницы.
+     * Макрос {BLOCK_N} (N=1,2,...) заменяется HTML блока №N в порядке страницы;
+     * {BLOCKS} - все блоки, не попавшие в макросы {BLOCK_N} (или все, если макросов N нет).
+     * Если макросов в HTML нет вообще - все блоки выводятся после сетки.
+     * Блоков больше, чем макросов, - остаток выводится после сетки (новой строкой снизу).
+     */
+    protected function applyLayout(string $layout, array $blocks): string
+    {
+        $html = [];
+        foreach ($blocks as $item) {
+            $html[] = $item instanceof \Awz\Editor\ItemBase ? $item->render() : (string)$item;
+        }
+        $used = [];
+        $out = preg_replace_callback('/\{BLOCK_(\d+)\}/', function ($m) use ($html, &$used) {
+            $n = (int)$m[1];
+            if ($n < 1 || $n > count($html)) return '';
+            $used[$n - 1] = true;
+            return $html[$n - 1];
+        }, $layout);
+        $rest = '';
+        foreach ($html as $i => $h) {
+            if (!empty($used[$i])) continue;
+            $rest .= $h;
+        }
+        if (strpos($out, '{BLOCKS}') !== false) {
+            $out = str_replace('{BLOCKS}', $rest, $out);
+            $rest = '';
+        }
+        return $out.$rest;
     }
 
     /**

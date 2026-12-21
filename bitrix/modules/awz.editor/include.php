@@ -16,7 +16,7 @@ use Bitrix\Main\Loader;
         '/bitrix/css/awz.editor/utilities.css',
     ],
     'rel'  => ['core', 'ajax', 'color_picker'],
-        'version' => '1.0.105',
+        'version' => '1.0.109',
 ));
 
 \CJSCore::RegisterExt('awz.editor.font', array(
@@ -25,6 +25,6 @@ use Bitrix\Main\Loader;
         '/bitrix/css/awz.editor/utilities.css',
     ],
     'rel'  => ['core'],
-    'version' => '1.0.37',
+    'version' => '1.0.38',
 ));
 

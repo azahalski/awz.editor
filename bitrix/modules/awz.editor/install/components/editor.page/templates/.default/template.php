@@ -88,9 +88,13 @@ window.awzEditorCfg = {
 <?php endif; ?>
 <?php if (empty($arResult['JS_ONLY'])): ?>
 <div class="awz-editor-page" data-page-id="<?= (int)$arResult['ELEMENT_ID'] ?>">
-	<?php foreach ($arResult['BLOCKS'] as $item): ?>
-		<?= $item instanceof \Awz\Editor\ItemBase ? $item->render() : $item ?>
-	<?php endforeach; ?>
+	<?php if (!empty($arResult['LAYOUT_HTML'])): ?>
+		<?= $arResult['LAYOUT_HTML'] ?>
+	<?php else: ?>
+		<?php foreach ($arResult['BLOCKS'] as $item): ?>
+			<?= $item instanceof \Awz\Editor\ItemBase ? $item->render() : $item ?>
+		<?php endforeach; ?>
+	<?php endif; ?>
 </div>
 <?php endif; ?>
 <?php if (!empty($arResult['VIEW_MODE']) && empty($arResult['JS_ONLY'])): ?>

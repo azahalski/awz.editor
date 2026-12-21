@@ -53,6 +53,7 @@ function pageIcon(name){
         add: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 2a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 8 2z"/></svg>',
         versions: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 6.35 7.86.75.75 0 0 0-1.47-.3A5 5 0 1 1 8 3a4.98 4.98 0 0 1 3.4 1.35l-.9.9a.5.5 0 0 0 .35.85h2.4a.5.5 0 0 0 .5-.5V3.2a.5.5 0 0 0-.85-.35l-.72.72A6.48 6.48 0 0 0 8 1.5z"/><path d="M8.75 4.5a.75.75 0 0 0-1.5 0v3.5c0 .2.08.39.22.53l2 2a.75.75 0 0 0 1.06-1.06L8.75 7.69V4.5z"/></svg>',
         rights: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 2.5 3.7v3.8c0 3.1 2.1 5.6 5.5 7 3.4-1.4 5.5-3.9 5.5-7V3.7L8 1.5zm0 1.6 4 1.6v2.8c0 2.4-1.5 4.4-4 5.6-2.5-1.2-4-3.2-4-5.6V4.7l4-1.6z"/><path d="M7.2 9.9 5.4 8.1l1.1-1.1.7.7 2.3-2.3 1.1 1.1-3.4 3.4z"/></svg>',
+        grid: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1 2h14v2.5H1V2zm0 4.75h6.75v2.5H1v-2.5zm8.25 0H15v2.5H9.25v-2.5zM1 11.5h6.75V14H1v-2.5zm8.25 0H15V14H9.25v-2.5z"/></svg>',
         view: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 3C4.5 3 1.7 5.1.5 8c1.2 2.9 4 5 7.5 5s6.3-2.1 7.5-5C14.3 5.1 11.5 3 8 3zm0 8.2A3.2 3.2 0 1 1 8 4.8a3.2 3.2 0 0 1 0 6.4zm0-5.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>'
     };
     return icons[name] || '';
@@ -1484,6 +1485,16 @@ document.addEventListener('DOMContentLoaded', function(){
             actions.appendChild(rightsBtn);
             rightsBtn.addEventListener('click', function(){ openPageRights(); });
         }
+        if (cfgFlag('canSort')) {
+            var gridBtn = document.createElement('button');
+            gridBtn.type = 'button';
+            gridBtn.className = 'awz-editor-add-btn awz-editor-icon-btn awz-editor-page-grid-btn';
+            gridBtn.title = 'Сетка страницы (HTML)';
+            gridBtn.setAttribute('aria-label', 'Сетка страницы (HTML)');
+            gridBtn.innerHTML = pageIcon('grid');
+            actions.appendChild(gridBtn);
+            gridBtn.addEventListener('click', function(){ openPageLayout(); });
+        }
         // режим просмотра: скрывает все контролы редактирования, показывает страницу как посетитель
         var viewBtn = document.createElement('button');
         viewBtn.type = 'button';
@@ -1617,6 +1628,45 @@ document.addEventListener('DOMContentLoaded', function(){
         }
     }
 
+
+    // модалка «Сетка страницы»: HTML с макросами {BLOCK_N} / {BLOCKS} -
+    // раскладка блоков по своей разметке; лишние блоки выводятся после сетки
+    function openPageLayout(){
+        var pageId = getPageId();
+        api('pageLayoutGet', {id: pageId}).then(function(res){
+            var layout = (res.data && res.data.layout) || '';
+            var overlay = document.createElement('div');
+            overlay.className = 'awz-editor-modal-overlay';
+            var html = '<div class="awz-editor-modal awz-editor-page-grid-modal">';
+            html += '<div class="awz-editor-modal-head"><b>Сетка страницы (HTML)</b><span class="awz-editor-modal-close">×</span></div>';
+            html += '<div class="awz-editor-page-rights-body">';
+            html += '<div style="margin-bottom:8px;">HTML разметки страницы. Блоки вставляются по макросам:</div>';
+            html += '<div style="margin-bottom:8px;"><code>{BLOCK_1}</code>, <code>{BLOCK_2}</code>… — HTML блока №N в порядке страницы; <code>{BLOCKS}</code> — все блоки, не попавшие в макросы. Блоков больше, чем макросов, — остаток выводится после сетки (новой строкой снизу). Пустое поле — обычный вывод блоков подряд.</div>';
+            html += '<textarea class="awz-editor-grid-html" style="width:100%;min-height:220px;font-family:monospace;font-size:12px;white-space:pre;" spellcheck="false"></textarea>';
+            html += '</div>';
+            html += '<div class="awz-editor-page-rights-foot"><button type="button" class="awz-editor-page-grid-save">Сохранить</button><button type="button" class="awz-editor-page-rights-cancel">Отмена</button></div></div>';
+            overlay.innerHTML = html;
+            document.body.appendChild(overlay);
+            var ta = overlay.querySelector('.awz-editor-grid-html');
+            ta.value = layout;
+            var remove = function(){ overlay.remove(); };
+            overlay.querySelector('.awz-editor-modal-close').addEventListener('click', remove);
+            overlay.querySelector('.awz-editor-page-rights-cancel').addEventListener('click', remove);
+            overlay.addEventListener('click', function(e){ if (e.target === overlay) remove(); });
+            overlay.querySelector('.awz-editor-page-grid-save').addEventListener('click', function(){
+                var btn = overlay.querySelector('.awz-editor-page-grid-save');
+                btn.disabled = true;
+                api('pageLayoutSave', {id: pageId, layout: ta.value}).then(function(){
+                    remove();
+                    window.location.reload();
+                }).catch(function(){
+                    btn.disabled = false;
+                });
+            });
+        }).catch(function(res){
+            alert(apiErrorText(res, 'Не удалось загрузить сетку страницы') + (pageId ? ' (id ' + pageId + ')' : ''));
+        });
+    }
 
     function openPageRights(){
         var pageId = getPageId();

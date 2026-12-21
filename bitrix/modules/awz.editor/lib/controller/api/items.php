@@ -27,6 +27,8 @@ trait Items
             'rightsGet' => ['prefilters' => []],
             'pageRightsGet' => ['prefilters' => []],
             'pageRightsSave' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
+            'pageLayoutGet' => ['prefilters' => []],
+            'pageLayoutSave' => ['prefilters' => [new \Bitrix\Main\Engine\ActionFilter\Csrf()]],
         ];
     }
 
@@ -683,12 +685,14 @@ trait Items
         // сохраняем порядок сразу в этом же экшене (не отдельным itemsSave):
         // клиент не дожидается второго запроса, порядок не теряется
         if ($iblockId > 0 && $elementId > 0 && $propertyId > 0) {
-            // версионность: снимок страницы до изменения порядка
-            \Awz\Editor\Versions::snapshot($elementId, \Awz\Editor\Versions::KIND_PAGE, 'изменение порядка блоков');
-            // формат свойства awz_editor_json - JSON-массив id (его читает editor.page)
-            $raw = \Bitrix\Main\Web\Json::encode($ids);
-            \CIBlockElement::SetPropertyValuesEx($elementId, $iblockId, [$propertyId => $raw]);
-        }
+        // версионность: снимок страницы до изменения порядка
+        \Awz\Editor\Versions::snapshot($elementId, \Awz\Editor\Versions::KIND_PAGE, 'изменение порядка блоков');
+        // формат свойства awz_editor_json - JSON-массив id (его читает editor.page);
+        // HTML-сетка страницы (layout) сохраняется
+        $raw = $this->pageParamsValue($elementId, $ids);
+        \CIBlockElement::SetPropertyValuesEx($elementId, $iblockId, [$propertyId => $raw]);
+        return ['items' => $ids];
+    }
         return ['items' => $ids];
     }
 
@@ -717,9 +721,102 @@ trait Items
         }
         // версионность: снимок страницы до изменения порядка
         \Awz\Editor\Versions::snapshot($elementId, \Awz\Editor\Versions::KIND_PAGE, 'изменение состава страницы');
-        $ids = \Bitrix\Main\Web\Json::encode(array_map('intval', $ids));
+        $ids = $this->pageParamsValue($elementId, array_map('intval', $ids));
         // SetPropertyValuesEx возвращает void — ложных "Save error" не проверяем
         \CIBlockElement::SetPropertyValuesEx($elementId, $iblockId, [$propertyId => $ids]);
         return ['items' => $ids];
+    }
+
+    /** HTML-сетка страницы (HTML с макросами) из PARAMS элемента-страницы ('' - не задана) */
+    protected function pageLayoutValue(int $elementId): string
+    {
+        if ($elementId <= 0) return '';
+        $row = Item::loadRow($elementId);
+        if (!$row) return '';
+        $raw = (string)($row['PROPERTIES']['PARAMS']['~VALUE'] ?? ($row['PROPERTIES']['PARAMS']['VALUE'] ?? ''));
+        if ($raw === '' || substr($raw, 0, 1) !== '{') return '';
+        try {
+            $decoded = \Bitrix\Main\Web\Json::decode($raw);
+        } catch (\Throwable $e) {
+            return '';
+        }
+        return is_array($decoded) && isset($decoded['layout']) ? (string)$decoded['layout'] : '';
+    }
+
+    /**
+     * Значение PARAMS страницы для записи: массив id, при заданной HTML-сетке -
+     * объект {"order": [...], "layout": "..."}
+     */
+    protected function pageParamsValue(int $elementId, array $ids): string
+    {
+        $layout = $this->pageLayoutValue($elementId);
+        return $layout !== ''
+            ? \Bitrix\Main\Web\Json::encode(['order' => array_values(array_map('intval', $ids)), 'layout' => $layout])
+            : \Bitrix\Main\Web\Json::encode(array_values(array_map('intval', $ids)));
+    }
+
+    /** Текущая HTML-сетка страницы (для попапа «Сетка страницы») */
+    public function pageLayoutGetAction(int $id = 0): ?array
+    {
+        if ($id <= 0) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Empty id');
+            return null;
+        }
+        if (!\Awz\Editor\PageRights::can($id, \Awz\Editor\PageRights::RIGHT_VIEW)) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Access denied');
+            return null;
+        }
+        return ['id' => $id, 'layout' => $this->pageLayoutValue($id)];
+    }
+
+    /**
+     * Сохранение HTML-сетки страницы: HTML с макросами {BLOCK_N} (N-й блок страницы
+     * в текущем порядке) и {BLOCKS} (все блоки, не попавшие в макросы).
+     * Пустая строка — обычный вывод блоков подряд.
+     */
+    public function pageLayoutSaveAction(int $id = 0, string $layout = ''): ?array
+    {
+        if (!\Awz\Editor\PageRights::can($id, \Awz\Editor\PageRights::RIGHT_SORT)) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Access denied');
+            return null;
+        }
+        $row = Item::loadRow($id);
+        if (!$row) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('Not found');
+            return null;
+        }
+        $layout = trim($layout);
+        $propertyId = 0;
+        $res = \CIBlockProperty::GetList([], ['IBLOCK_ID' => (int)$row['IBLOCK_ID'], 'CODE' => 'PARAMS']);
+        if ($prop = $res->Fetch()) {
+            $propertyId = (int)$prop['ID'];
+        }
+        if (!$propertyId) {
+            $this->errorCollection[] = new \Bitrix\Main\Error('No params property');
+            return null;
+        }
+        // версионность: снимок страницы до изменения сетки
+        \Awz\Editor\Versions::snapshot($id, \Awz\Editor\Versions::KIND_PAGE, 'изменение HTML-сетки страницы');
+        $ids = [];
+        if (isset($row['PROPERTIES']['PARAMS'])) {
+            $raw = (string)($row['PROPERTIES']['PARAMS']['~VALUE'] ?? ($row['PROPERTIES']['PARAMS']['VALUE'] ?? ''));
+            try {
+                $decoded = \Bitrix\Main\Web\Json::decode($raw);
+            } catch (\Throwable $e) {
+                $decoded = [];
+            }
+            if (is_array($decoded) && isset($decoded['order'])) {
+                $decoded = $decoded['order'];
+            }
+            if (is_array($decoded)) {
+                $ids = array_values(array_filter(array_map('intval', $decoded)));
+            }
+        }
+        $value = $layout !== ''
+            ? \Bitrix\Main\Web\Json::encode(['order' => $ids, 'layout' => $layout])
+            : ($ids ? \Bitrix\Main\Web\Json::encode($ids) : '');
+        \CIBlockElement::SetPropertyValuesEx($id, (int)$row['IBLOCK_ID'], ['PARAMS' => $value]);
+        Item::clearCache($id);
+        return ['id' => $id, 'layout' => $layout];
     }
 }

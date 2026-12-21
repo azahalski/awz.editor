@@ -195,8 +195,8 @@
 .awz-editor-quick-panel{display:inline-flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:5px;padding:3px 6px;margin:0;background:#f7f9fb;border-radius:18px;font:11px/1.2 -apple-system,Segoe UI,Arial,sans-serif;color:#3b4652;position:relative;z-index:3;max-width:100%;white-space:nowrap}
 .awz-editor-quick-outer{position:absolute;left:0;bottom:100%;margin-bottom:4px;max-width:none;overflow:visible;z-index:20}
 /* «Все стили»: как кнопки .awz-ss-btn слайдера */
-.awz-editor-page .awz-editor-style-btn{flex:0 0 auto;height:22px;padding:0 10px;border:1px solid #ccd3dc;border-radius:18px;background:#fff;color:#2f6db5;font-size:11px;line-height:20px;cursor:pointer;white-space:nowrap}
-.awz-editor-page .awz-editor-style-btn:hover{background:#eef2f6;border-color:#2f6db5;color:#2f6db5}
+.awz-editor-style-btn{flex:0 0 auto;height:22px;padding:0 10px;border:1px solid #ccd3dc;border-radius:18px;background:#fff;color:#2f6db5;font-size:11px;line-height:20px;cursor:pointer;white-space:nowrap}
+.awz-editor-style-btn:hover{background:#eef2f6;border-color:#2f6db5;color:#2f6db5}
 .awz-editor-quick-panel .awz-sb{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:3px;flex:0 0 auto;margin:0}
 .awz-editor-quick-panel .awz-quick-color .awz-sb-label{display:none}
 .awz-editor-quick-panel .awz-sb-label{font-size:11px;color:#555;white-space:nowrap}

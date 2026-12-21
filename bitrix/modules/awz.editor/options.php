@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && check_bitrix_sessid() && ($USER->Is
 $fields = $applyDefaults();
 
 CopyDirFiles(
-        $_SERVER['DOCUMENT_ROOT']."/bitrix/modules/".$module_id."/install/js/awz.editor/",
+        $_SERVER['DOCUMENT_ROOT']."/bitrix/modules/".$module_id."/install/js/",
         $_SERVER['DOCUMENT_ROOT']."/bitrix/js/awz.editor/",
         true, true
 );

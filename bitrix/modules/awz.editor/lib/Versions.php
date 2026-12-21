@@ -106,6 +106,9 @@ class Versions
                 }
             } else {
                 $data['order'] = self::decodeOrder($paramsRaw);
+                // HTML-сетка страницы (макросы {BLOCK_N}/{BLOCKS}) — если задана
+                $pageLayout = self::decodeLayout($paramsRaw);
+                if ($pageLayout !== '') $data['layout'] = $pageLayout;
                 // снимки составных блоков на момент версии страницы: блок может измениться
                 // после снятия версии, а откат страницы должен показать состав как в версии
                 $blockIds = [];
@@ -833,7 +836,11 @@ class Versions
             \CIBlockElement::SetPropertyValuesEx($childId, $iblockId, ['PARENT' => false]);
             ItemBase::clearCache($childId);
         }
-        $setProps = ['PARAMS' => Json::encode($orderNew)];
+        // HTML-сетка страницы сохраняется при откате (вернется из снимка, если была)
+        $layout = (string)($data['layout'] ?? '');
+        $setProps = ['PARAMS' => $layout !== ''
+            ? Json::encode(['order' => $orderNew, 'layout' => $layout])
+            : Json::encode($orderNew)];
         if (array_key_exists('access', $data)) {
             \Awz\Editor\PageRights::ensureAccessProperty($pageIblockId);
             $setProps['ACCESS'] = (string)$data['access'];
@@ -1155,11 +1162,29 @@ class Versions
         } catch (\Throwable $e) {
             $decoded = null;
         }
+        if (is_array($decoded) && isset($decoded['order'])) {
+            // новый формат страницы: {"order":[...],"layout":"..."} - берем состав
+            $decoded = $decoded['order'];
+        }
         if (!is_array($decoded)) {
             // легаси-формат: id через запятую
             $decoded = explode(',', $raw);
         }
         return array_values(array_filter(array_map('intval', $decoded)));
+    }
+
+    /**
+     * HTML-сетка страницы из значения PARAMS ('' - не задана / формат не объектный)
+     */
+    protected static function decodeLayout(string $raw): string
+    {
+        if ($raw === '' || substr($raw, 0, 1) !== '{') return '';
+        try {
+            $decoded = Json::decode($raw);
+        } catch (\Throwable $e) {
+            return '';
+        }
+        return is_array($decoded) && isset($decoded['layout']) ? (string)$decoded['layout'] : '';
     }
 
     protected static function userName(int $userId): string
