@@ -681,32 +681,31 @@ document.addEventListener('DOMContentLoaded', function(){
         if (!panel || !panel.parentNode) return;
         try {
             var blockEl = (block && block.closest && block.closest('.awz-editor-block')) || panel.parentNode;
-            // дельта-подход: сдвигаем панель от её фактического render-положения
-            // (контейнер abs-панели - inline-wrap display:inline, у которого
-            // getBoundingClientRect не совпадает с реальным контейнером Chrome)
+            // блок (например баннер) может иметь overflow:hidden - панель внутри
+            // блока обрезается. Выносим панель в body (position:absolute в
+            // координатах страницы), клипы предков блока больше не действуют
+            if (panel.ownerDocument && panel.parentNode !== panel.ownerDocument.body) {
+                panel.style.position = 'absolute';
+                panel.style.bottom = 'auto';
+                panel.style.margin = '0';
+                panel.style.left = '0px';
+                panel.style.top = '0px';
+                panel.ownerDocument.body.appendChild(panel);
+            }
+            // дельта-подход: панель в body, координаты страницы от блока
             var recalc = function(){
                 if (!panel.parentNode) return;
-                var pr = panel.getBoundingClientRect();
                 var br = blockEl.getBoundingClientRect();
-                if (!panel.style.left) panel.style.left = '0px';
-                var cur = parseFloat(panel.style.left) || 0;
-                var left = cur + (br.left - pr.left);
                 var pw = panel.offsetWidth || 0;
+                var ph = panel.offsetHeight || 0;
+                var left = br.left + window.pageXOffset;
+                var top = br.top + window.pageYOffset - ph - 4;
+                if (br.top - ph - 4 < 8) top = br.bottom + window.pageYOffset + 4;
                 if (pw) {
-                    if (br.left < 8) left += 8 - br.left;
-                    else if (br.left + pw > window.innerWidth - 8) left -= (br.left + pw) - (window.innerWidth - 8);
+                    if (left < 8) left = 8;
+                    else if (left + pw > window.pageXOffset + window.innerWidth - 8) left = window.pageXOffset + window.innerWidth - 8 - pw;
                 }
                 panel.style.left = Math.round(left) + 'px';
-                // вертикаль: панель НАД блоком (нижний край у верхней границы
-                // блока); CSS даёт bottom:100% от inline-wrap - сбрасываем и
-                // ставим явный top относительно блока; если сверху меньше
-                // 8px - панель под блок
-                panel.style.bottom = 'auto';
-                if (!panel.style.top) panel.style.top = '0px';
-                var curT = parseFloat(panel.style.top) || 0;
-                var ph = panel.offsetHeight || 0;
-                var top = curT + ((br.top - ph - 4) - pr.top);
-                if (br.top - ph - 4 < 8) top = curT + ((br.bottom + 4) - pr.top);
                 panel.style.top = Math.round(top) + 'px';
             };
             recalc();

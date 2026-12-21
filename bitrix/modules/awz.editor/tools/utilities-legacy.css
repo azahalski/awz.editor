@@ -2,7 +2,7 @@
 /* Подключается всегда (awz.editor.font), не зависит от Bootstrap 5 на сайте и в админке. */
 
 /* ---------- Сетка ---------- */
-.awz-edt-row[class]{--awz-edt-gutter-x:1.5rem;--awz-edt-gutter-y:0;display:flex;flex-wrap:wrap;margin-top:calc(-1 * var(--awz-edt-gutter-y));margin-right:calc(-.5 * var(--awz-edt-gutter-x));margin-left:calc(-.5 * var(--awz-edt-gutter-x));}
+.awz-edt-row[class]{width:100%;--awz-edt-gutter-x:1.5rem;--awz-edt-gutter-y:0;display:flex;flex-wrap:wrap;margin-top:calc(-1 * var(--awz-edt-gutter-y));margin-right:calc(-.5 * var(--awz-edt-gutter-x));margin-left:calc(-.5 * var(--awz-edt-gutter-x));}
 .awz-edt-row[class]>*{box-sizing:border-box;flex-shrink:0;width:100%;max-width:100%;padding-right:calc(var(--awz-edt-gutter-x) * .5);padding-left:calc(var(--awz-edt-gutter-x) * .5);margin-top:var(--awz-edt-gutter-y);}
 .awz-edt-col[class]{flex:1 0 0%;}
 .awz-edt-col-auto[class]{flex:0 0 auto;width:auto;}

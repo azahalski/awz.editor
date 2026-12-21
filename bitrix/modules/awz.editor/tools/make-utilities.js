@@ -249,6 +249,10 @@ function transformCss(text) {
       }
       continue;
     }
+    // стилизация заголовков h1-h6/.h1-.h6 (reboot) удаляется -
+    // тег заголовка задаёт стили сайта, редактор их не переопределяет
+    const rawSels = splitSelectorList(node.prelude).map((s) => s.trim()).filter(Boolean);
+    if (rawSels.length && rawSels.every((s) => /^h[1-6]$/.test(s) || /^\.h[1-6]$/.test(s))) continue;
     const selectors = [];
     for (const raw of splitSelectorList(node.prelude)) {
       const prefixed = prefixSelectorClasses(raw.trim());
