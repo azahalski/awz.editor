@@ -78,5 +78,75 @@
   "source_bytes": 102355,
   "url": "https://partners.1c-bitrix.ru/upload/update/d33/ups553125b9ybb54mhxiaghyvscl5xjl/desc_shot_ax_mcp.png",
   "w": 1024
+ },
+ "shot-006": {
+  "bytes": 98286,
+  "file": "build/ui-01-edit-text.png",
+  "h": 720,
+  "mime": "image/png",
+  "sha256": "60576e4ef8438e6e7ff759e261c8941f2ef89c3d5edef090a8ea6a682df42114",
+  "source_bytes": 98286,
+  "url": "https://partners.1c-bitrix.ru/upload/update/0cd/d5ez62czk5b3meswj6jzrdm2k1uipq4e/ui_01_edit_text.png",
+  "w": 1280
+ },
+ "shot-007": {
+  "bytes": 130478,
+  "file": "build/ui-02-styles.png",
+  "h": 720,
+  "mime": "image/png",
+  "sha256": "574d3d07da4e7d5c0cc2dda36c63d7cd3477f87e556e9e2218a97df71e7ec1b6",
+  "source_bytes": 130478,
+  "url": "https://partners.1c-bitrix.ru/upload/update/5b1/u25319j7sbkrhymgxmazc50exkmys7t0/ui_02_styles.png",
+  "w": 1280
+ },
+ "shot-008": {
+  "bytes": 159199,
+  "file": "build/ui-03-versions.png",
+  "h": 720,
+  "mime": "image/png",
+  "sha256": "c610bddc481272af93042e2334081f70c6d6720b5a5b9b4a7ace52d5f7b322b3",
+  "source_bytes": 159199,
+  "url": "https://partners.1c-bitrix.ru/upload/update/e6e/tsa2p0iwn85cb1girl37m0nubwt7a5w8/ui_03_versions.png",
+  "w": 1280
+ },
+ "shot-009": {
+  "bytes": 115552,
+  "file": "build/ui-04-add-block.png",
+  "h": 720,
+  "mime": "image/png",
+  "sha256": "2c707dfdb4161a734723ea15da08f22e9e5c834bb89e16021aa68a878bbfd5cc",
+  "source_bytes": 115552,
+  "url": "https://partners.1c-bitrix.ru/upload/update/f53/vd0ehmkqsf9oxducu2xm63jsmewj8if1/ui_04_add_block.png",
+  "w": 1280
+ },
+ "shot-010": {
+  "bytes": 110009,
+  "file": "build/ui-05-rights.png",
+  "h": 720,
+  "mime": "image/png",
+  "sha256": "16b0fc8b404f69829a95ac4cd88b2156d658a2d7bcd06affd4288bbd54897a5f",
+  "source_bytes": 110009,
+  "url": "https://partners.1c-bitrix.ru/upload/update/35a/oaaucobqeakkl82g7z0irhdr5phaoxhp/ui_05_rights.png",
+  "w": 1280
+ },
+ "shot-011": {
+  "bytes": 122906,
+  "file": "build/ui-06-grid.png",
+  "h": 720,
+  "mime": "image/png",
+  "sha256": "4d35df661de7eed9eeb69ba81602330ee86ddd4ac6e1c0d7e8a9a5a73a67b9f0",
+  "source_bytes": 122906,
+  "url": "https://partners.1c-bitrix.ru/upload/update/642/wkv1lkb10ds7buil91wu0y17ndn3pexd/ui_06_grid.png",
+  "w": 1280
+ },
+ "shot-012": {
+  "bytes": 87718,
+  "file": "build/ui-07-page.png",
+  "h": 720,
+  "mime": "image/png",
+  "sha256": "2be3a9c74029830d3144b5f29ed68bcab9c55230812d44f4a12eb483b89a0275",
+  "source_bytes": 87718,
+  "url": "https://partners.1c-bitrix.ru/upload/update/23d/o6821pq8mikbr25al3libdh625z463ac/ui_07_page.png",
+  "w": 1280
  }
 }
