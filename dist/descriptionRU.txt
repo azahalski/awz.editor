@@ -22,6 +22,7 @@
 [center][b]MCP для ИИ-агентов[/b][/center][color=#8b93b3]страницы собирает ИИ-агент через MCP awz.bxorm - без входа в админку.[/color][/TH][/TR][/TABLE]
 [/center]
 
+
 [center][size=18pt][b]Для кого[/b][/size]
 [IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
 
@@ -34,6 +35,7 @@
 [/TABLE]
 [/center]
 
+
 [center][size=18pt][b]Права доступа[/b][/size]
 [IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
 
@@ -44,6 +46,7 @@
 [TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/suvvgm29zd.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Разные блоки оптовикам и рознице: одна страница показывает каждой группе свои блоки.[/TD][/TR]
 [/TABLE]
 [/center]
+
 
 [center][size=18pt][b]Версии[/b][/size]
 [IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
@@ -56,6 +59,7 @@
 [TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/pbihf7axfa.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Откат в один клик: страница возвращается к выбранной версии; текущее состояние сначала сохраняется как новая версия.[/TD][/TR]
 [/TABLE]
 [/center]
+
 
 [center][size=18pt][b]API для ИИ-агента[/b][/size]
 [IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
@@ -70,6 +74,7 @@
 [TR][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG][IMG WIDTH=44 HEIGHT=44]https://zahalski.dev/upload/awz.load.ai/98o07exyvx.png[/IMG][/TD][TD][IMG WIDTH=10 HEIGHT=10]https://zahalski.dev/upload/awz.load.ai/4zhdkguvu3.png[/IMG]Работает через модуль awz.bxorm: агент действует тем же API, что и конструктор.[/TD][/TR]
 [/TABLE]
 [/center]
+
 
 [center][size=18pt][b]Для разработчиков[/b][/size]
 [IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
