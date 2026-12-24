@@ -28,5 +28,65 @@
   "source_bytes": 18395,
   "url": "https://zahalski.dev/upload/awz.load.ai/kx1ahabush.png",
   "w": 512
+ },
+ "shot-001": {
+  "bytes": 160181,
+  "file": "screen_001.png",
+  "h": 720,
+  "mime": "image/png",
+  "sha256": "f329d032dda52ea02e0ba8504d7295af3c20cc0182da858effc2821e19761b3b",
+  "source_bytes": 160181,
+  "url": "https://partners.1c-bitrix.ru/upload/update/540/106x2y0qaeslzygr37eu09ibxndfwp7c/screen_001.png",
+  "w": 1280
+ },
+ "shot-002": {
+  "bytes": 103406,
+  "file": "build/desc-shot--ax-constructor.png",
+  "h": 714,
+  "mime": "image/png",
+  "sha256": "8c7aecf1a9ef311818f6b4716eb1d7d73a620570bcd3d18e0b1718d8911a47e0",
+  "source_bytes": 103406,
+  "url": "https://partners.1c-bitrix.ru/upload/update/863/czrh1juvxiwr8ynbp2c76uynh9wln38d/desc_shot_ax_constructor.png",
+  "w": 1024
+ },
+ "shot-003": {
+  "bytes": 142042,
+  "file": "build/desc-shot--ax-rights.png",
+  "h": 714,
+  "mime": "image/png",
+  "sha256": "b5b03c036f030146165a929d7f482a84ce9e731c43e3577f282cb2a676fedd91",
+  "source_bytes": 142042,
+  "url": "https://partners.1c-bitrix.ru/upload/update/4bf/0uvak37uiscfkbekk9g390s0gimxp8qg/desc_shot_ax_rights.png",
+  "w": 1024
+ },
+ "shot-004": {
+  "bytes": 103811,
+  "file": "build/desc-shot--ax-versions.png",
+  "h": 714,
+  "mime": "image/png",
+  "sha256": "6534c2a88963879e2a2859e592fc5b95f5a36d7b3191ff5aabf04a16a6452f63",
+  "source_bytes": 103811,
+  "url": "https://partners.1c-bitrix.ru/upload/update/cd2/718ih6mlw33xhjsxa1scwhq3vzmnx3mb/desc_shot_ax_versions.png",
+  "w": 1024
+ },
+ "shot-005": {
+  "bytes": 153110,
+  "file": "build/desc-shot--ax-publish.png",
+  "h": 714,
+  "mime": "image/png",
+  "sha256": "9213ad312d76735bee5a83a4aa174bc5e3a3fe0faa5171b177746e202c4201ef",
+  "source_bytes": 153110,
+  "url": "https://partners.1c-bitrix.ru/upload/update/f54/hmym1ks0s8h9iwscfrb69ddgeo3xu6zg/desc_shot_ax_publish.png",
+  "w": 1024
+ },
+ "shot-006": {
+  "bytes": 102355,
+  "file": "build/desc-shot--ax-mcp.png",
+  "h": 714,
+  "mime": "image/png",
+  "sha256": "a496ad6e5817d05636c17da0d35c69d6f8d0cd152449c9e0fe98ddec1354a483",
+  "source_bytes": 102355,
+  "url": "https://partners.1c-bitrix.ru/upload/update/d33/ups553125b9ybb54mhxiaghyvscl5xjl/desc_shot_ax_mcp.png",
+  "w": 1024
  }
 }
