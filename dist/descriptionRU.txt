@@ -60,7 +60,9 @@
 [center][size=18pt][b]API для ИИ-агента[/b][/size]
 [IMG WIDTH=225 HEIGHT=9]https://zahalski.dev/upload/awz.load.ai/lv1iyow5dj.png[/IMG][/center]
 
+[center]
 Модуль подключает инструменты конструктора к MCP-серверу awz.bxorm (нужен установленный модуль awz.bxorm): ИИ-агент собирает страницы блоками, задаёт права и работает с версиями - без входа в админку.
+[/center]
 
 [center]
 [TABLE]
